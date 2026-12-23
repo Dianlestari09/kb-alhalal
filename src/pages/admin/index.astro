@@ -32,61 +32,68 @@ const lastUpdated = settingsRes.data?.updated_at
   : '-';
 ---
 
-<AdminLayout title="Ringkasan Dashboard" activeMenu="dashboard">
-  <div class="space-y-6">
-    <div class="rounded-3xl bg-gradient-to-r from-brand-800 to-brand-600 p-6 sm:p-8 text-white shadow-md">
-      <h2 class="font-display text-2xl sm:text-3xl font-bold">
-        Selamat Datang di Panel Admin {settingsRes.data?.site_name || 'KB Al Halal'}
-      </h2>
-      <p class="mt-2 text-sm sm:text-base text-brand-100 max-w-2xl">
-        Semua perubahan yang Anda simpan di sini langsung tersimpan ke Supabase dan otomatis tampil di website publik dalam hitungan detik (cache CDN diperbarui setiap 60 detik).
-      </p>
-      <div class="mt-5 flex flex-wrap gap-3">
+<AdminLayout title="Ringkasan Dashboard" activeMenu="dashboard" compact>
+  <div class="space-y-4">
+    <!-- Banner Ringkas -->
+    <div class="rounded-2xl bg-gradient-to-r from-brand-800 to-brand-600 px-6 py-5 text-white shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1 max-w-xl">
+        <h2 class="font-display text-xl sm:text-2xl font-bold leading-snug">
+          Selamat Datang, Admin {settingsRes.data?.site_name || 'KB Al Halal'}
+        </h2>
+        <p class="text-xs sm:text-sm text-brand-100/90">
+          Perubahan tersimpan langsung ke Supabase dan tayang di website publik dalam ±60 detik.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
         <a
           href="/admin/pengaturan"
-          class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
+          class="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-xs sm:text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
         >
           <Icon name="settings" class="w-4 h-4" />
-          Atur Profil &amp; SEO
+          Profil &amp; SEO
         </a>
         <a
           href="/admin/pengumuman"
-          class="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition"
+          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-white/25 transition"
         >
           <Icon name="megaphone" class="w-4 h-4" />
-          Buat Pengumuman
+          Pengumuman
         </a>
         <a
           href="/admin/kegiatan"
-          class="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition"
+          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-white/25 transition"
         >
           <Icon name="plus" class="w-4 h-4" />
-          Kelola Kegiatan
+          Kegiatan
         </a>
       </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <!-- 6 Kartu Ringkasan (Horizontal & Kompak) -->
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
       {cards.map((card) => (
         <a
           href={card.href}
-          class="group rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:shadow-md"
+          class="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:shadow-md"
         >
-          <div class={`mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl ${card.color}`}>
+          <div class={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${card.color}`}>
             <Icon name={card.icon} class="w-5 h-5" />
           </div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-muted">{card.label}</p>
-          <p class="mt-1 font-display text-3xl font-bold text-brand-900 group-hover:text-brand-600 transition">
-            {card.count}
-          </p>
+          <div class="min-w-0 leading-tight">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted truncate">{card.label}</p>
+            <p class="mt-0.5 font-display text-2xl sm:text-3xl font-bold text-brand-900 group-hover:text-brand-600 transition">
+              {card.count}
+            </p>
+          </div>
         </a>
       ))}
     </div>
 
-    <div class="grid gap-5 md:grid-cols-2">
-      <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100">
-        <h3 class="font-display text-lg font-bold text-brand-900 mb-3">Status Sistem</h3>
-        <ul class="space-y-2.5 text-sm">
+    <!-- Status & Tips (Ringkas) -->
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100">
+        <h3 class="font-display text-base font-bold text-brand-900 mb-2.5">Status Sistem</h3>
+        <ul class="space-y-2 text-sm">
           <li class="flex items-center justify-between border-b border-brand-50 pb-2">
             <span class="text-muted">Koneksi Supabase</span>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
@@ -100,25 +107,25 @@ const lastUpdated = settingsRes.data?.updated_at
           </li>
           <li class="flex items-center justify-between">
             <span class="text-muted">Terakhir Diperbarui</span>
-            <span class="font-semibold text-ink">{lastUpdated}</span>
+            <span class="font-semibold text-ink text-xs sm:text-sm">{lastUpdated}</span>
           </li>
         </ul>
       </div>
 
-      <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100">
-        <h3 class="font-display text-lg font-bold text-brand-900 mb-3">Tips SEO &amp; Konten</h3>
-        <ul class="space-y-2 text-sm text-muted">
+      <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100">
+        <h3 class="font-display text-base font-bold text-brand-900 mb-2.5">Tips SEO &amp; Konten</h3>
+        <ul class="space-y-2 text-xs sm:text-sm text-muted">
           <li class="flex items-start gap-2">
             <Icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand-600" />
-            <span>Gunakan foto berformat WebP/JPG di bawah 1 MB agar website tetap cepat.</span>
+            <span>Gunakan foto WebP/JPG di bawah 1 MB agar website tetap cepat.</span>
           </li>
           <li class="flex items-start gap-2">
             <Icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand-600" />
-            <span>Isi deskripsi singkat kegiatan dan fasilitas dengan kata kunci lokal (Malang, Bumiayu, PAUD Islami).</span>
+            <span>Pakai kata kunci lokal (Malang, Bumiayu, PAUD Islami) pada deskripsi.</span>
           </li>
           <li class="flex items-start gap-2">
             <Icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand-600" />
-            <span><code>/sitemap.xml</code> otomatis diperbarui setiap ada kegiatan atau fasilitas baru.</span>
+            <span><code>/sitemap.xml</code> otomatis diperbarui setiap konten baru ditambahkan.</span>
           </li>
         </ul>
       </div>

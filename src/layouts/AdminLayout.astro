@@ -5,9 +5,10 @@ import Icon from '../components/Icon.astro';
 interface Props {
   title: string;
   activeMenu?: 'dashboard' | 'pengaturan' | 'pengumuman' | 'tim' | 'program' | 'kegiatan' | 'fasilitas' | 'galeri';
+  compact?: boolean;
 }
 
-const { title, activeMenu = 'dashboard' } = Astro.props;
+const { title, activeMenu = 'dashboard', compact = false } = Astro.props;
 const userEmail = Astro.locals.user?.email || 'Admin';
 
 const menuItems = [
@@ -45,7 +46,7 @@ const menuItems = [
       <!-- Sidebar -->
       <aside
         id="adminSidebar"
-        class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-brand-900 text-brand-50 transition-transform duration-200 lg:static lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-brand-900 text-brand-50 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
       >
         <div class="flex h-16 items-center justify-between px-5 border-b border-white/10">
           <a href="/admin" class="flex items-center gap-2.5">
@@ -121,17 +122,9 @@ const menuItems = [
             </button>
             <h1 class="font-display text-xl font-bold text-brand-900 truncate">{title}</h1>
           </div>
-          <a
-            href="/"
-            target="_blank"
-            class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100 transition"
-          >
-            <Icon name="eye" class="w-3.5 h-3.5" />
-            Lihat Website
-          </a>
         </header>
 
-        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+        <main class={compact ? 'flex-1 p-4 sm:p-5 max-w-6xl w-full mx-auto lg:overflow-hidden' : 'flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto'}>
           <slot />
         </main>
       </div>

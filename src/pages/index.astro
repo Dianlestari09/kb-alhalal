@@ -59,7 +59,7 @@ const daysRange =
     <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-500/25 blur-3xl"></div>
     <div class="absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl"></div>
 
-    <div class="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+    <div class="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
       <div class="grid items-center gap-10 lg:grid-cols-12">
         <div class="lg:col-span-6 space-y-6">
           <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 backdrop-blur-sm">
@@ -75,17 +75,17 @@ const daysRange =
             {settings.hero_subtitle}
           </p>
 
-          <div class="flex flex-wrap items-center gap-3 pt-2">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
             <a
               href={settings.hero_cta_href && settings.hero_cta_href !== '#tentang' ? settings.hero_cta_href : '/tentang'}
-              class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm sm:text-base font-bold text-brand-900 shadow-lg shadow-amber-900/20 transition hover:-translate-y-0.5 hover:bg-amber-400"
+              class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 sm:py-3 text-sm sm:text-base font-bold text-brand-900 shadow-lg shadow-amber-900/20 transition hover:-translate-y-0.5 hover:bg-amber-400"
             >
               {settings.hero_cta_label || 'Kenali Lebih Dekat'}
               <Icon name="arrow-right" class="w-4 h-4" />
             </a>
             <a
               href="/kontak"
-              class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+              class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 sm:py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
             >
               <Icon name="map-pin" class="w-4 h-4" />
               Info Pendaftaran &amp; Lokasi
@@ -107,15 +107,15 @@ const daysRange =
               />
             </div>
 
-            <div class="absolute -bottom-5 left-4 sm:left-6 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-ink shadow-xl ring-1 ring-black/5">
-              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 font-display text-xl font-bold text-white">
+            <div class="absolute -bottom-5 sm:-bottom-6 left-1/2 -translate-x-1/2 w-max max-w-[calc(100%-1.5rem)] flex items-center gap-2.5 sm:gap-3 rounded-2xl bg-white px-3.5 py-2 sm:px-5 sm:py-3 text-ink shadow-xl ring-1 ring-black/5">
+              <div class="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-brand-600 font-display text-lg sm:text-xl font-bold text-white">
                 {settings.accreditation_grade}
               </div>
-              <div class="leading-tight">
-                <span class="block text-xs font-semibold uppercase tracking-wide text-amber-600">
+              <div class="leading-tight min-w-0">
+                <span class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-amber-600 truncate">
                   {settings.accreditation_title}
                 </span>
-                <span class="block text-sm font-bold text-brand-900">
+                <span class="block text-xs sm:text-sm font-bold text-brand-900 truncate">
                   {settings.accreditation_status}
                 </span>
               </div>
@@ -137,7 +137,7 @@ const daysRange =
   </section>
 
   <!-- QUICK HIGHLIGHTS STRIP -->
-  <section class="relative z-10 -mt-8 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+  <section class="relative z-10 mt-6 sm:-mt-8 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 rounded-3xl bg-white p-4 sm:p-6 shadow-xl shadow-brand-900/8 ring-1 ring-brand-100">
       <a href="/kontak" class="flex items-center gap-3 rounded-2xl bg-brand-50/70 p-3 transition hover:bg-brand-100/70">
         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
@@ -498,10 +498,10 @@ const daysRange =
           {settings.address} • {daysRange}, {firstHours}.
         </p>
       </div>
-      <div class="flex flex-wrap gap-3 shrink-0">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 w-full lg:w-auto shrink-0">
         <a
           href="/kontak"
-          class="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-900 hover:bg-brand-50 transition"
+          class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 sm:py-3 text-sm font-bold text-brand-900 hover:bg-brand-50 transition"
         >
           <Icon name="map-pin" class="w-4 h-4" />
           Peta &amp; Kontak
@@ -511,7 +511,7 @@ const daysRange =
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
+            class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 sm:py-3 text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
           >
             <Icon name="whatsapp" class="w-4 h-4" />
             Chat WhatsApp
