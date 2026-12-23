@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-brand-50: #f1f9f9;
+  --color-brand-100: #e0f1f2;
+  --color-brand-200: #bfe2e5;
+  --color-brand-300: #8ecad0;
+  --color-brand-500: #188b99;
+  --color-brand-600: #0f6e7a;
+  --color-brand-700: #0c5660;
+  --color-brand-800: #0b444c;
+  --color-brand-900: #0a353c;
+
+  --color-amber-50: #fef9ef;
+  --color-amber-100: #fcf0d4;
+  --color-amber-200: #f7dda1;
+  --color-amber-400: #e6b157;
+  --color-amber-500: #d99b3d;
+  --color-amber-600: #b8791e;
+
+  --color-cream: #faf8f4;
+  --color-sand: #f2ede3;
+  --color-ink: #162a2f;
+  --color-muted: #52676c;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-cream);
+  }
+
+  body {
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Soft geometric pattern overlay */
+.bg-pattern-dots {
+  background-image: radial-gradient(rgba(15, 110, 122, 0.1) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+
+.bg-pattern-islamic {
+  background-image:
+    radial-gradient(circle at 20px 20px, rgba(255, 255, 255, 0.08) 2px, transparent 2px),
+    radial-gradient(circle at 60px 60px, rgba(217, 155, 61, 0.12) 2px, transparent 2px);
+  background-size: 80px 80px;
+}
+
+/* Subtle reveal animation */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Admin clean form controls */
+.admin-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid #d5dfe1;
+  background-color: #ffffff;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.925rem;
+  color: #162a2f;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: #0f6e7a;
+  box-shadow: 0 0 0 3px rgba(15, 110, 122, 0.14);
+}
+
+.admin-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2b454b;
+}

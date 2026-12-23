@@ -1,0 +1,117 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div
+  id="lightboxModal"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Pratinjau foto"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/92 p-4 backdrop-blur-sm"
+>
+  <button
+    id="lightboxClose"
+    type="button"
+    aria-label="Tutup pratinjau"
+    class="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+  >
+    <Icon name="x" class="w-6 h-6" />
+  </button>
+
+  <button
+    id="lightboxPrev"
+    type="button"
+    aria-label="Foto sebelumnya"
+    class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+  >
+    <Icon name="arrow-left" class="w-5 h-5" />
+  </button>
+
+  <figure class="max-w-4xl w-full flex flex-col items-center gap-3 px-10 sm:px-14">
+    <img
+      id="lightboxImg"
+      src=""
+      alt=""
+      class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl"
+    />
+    <figcaption id="lightboxCaption" class="text-center text-sm sm:text-base font-medium text-brand-50"></figcaption>
+  </figure>
+
+  <button
+    id="lightboxNext"
+    type="button"
+    aria-label="Foto berikutnya"
+    class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+  >
+    <Icon name="arrow-right" class="w-5 h-5" />
+  </button>
+</div>
+
+<script>
+  const modal = document.getElementById('lightboxModal');
+  const img = document.getElementById('lightboxImg') as HTMLImageElement | null;
+  const caption = document.getElementById('lightboxCaption');
+  const closeBtn = document.getElementById('lightboxClose');
+  const prevBtn = document.getElementById('lightboxPrev');
+  const nextBtn = document.getElementById('lightboxNext');
+
+  let items: HTMLElement[] = [];
+  let currentIndex = 0;
+
+  function visibleTriggers(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>('[data-lightbox-src]')).filter(
+      (el) => el.offsetParent !== null
+    );
+  }
+
+  function showAt(index: number) {
+    if (!img || !caption || !items.length) return;
+    currentIndex = (index + items.length) % items.length;
+    const el = items[currentIndex];
+    const src = el.dataset.lightboxSrc || '';
+    const cap = el.dataset.lightboxCaption || '';
+    img.src = src;
+    img.alt = cap;
+    caption.textContent = cap;
+  }
+
+  function openLightbox(trigger: HTMLElement) {
+    if (!modal) return;
+    items = visibleTriggers();
+    const idx = items.indexOf(trigger);
+    showAt(idx >= 0 ? idx : 0);
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement)?.closest<HTMLElement>('[data-lightbox-src]');
+    if (target) {
+      e.preventDefault();
+      openLightbox(target);
+    }
+  });
+
+  closeBtn?.addEventListener('click', closeLightbox);
+  prevBtn?.addEventListener('click', () => showAt(currentIndex - 1));
+  nextBtn?.addEventListener('click', () => showAt(currentIndex + 1));
+
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeLightbox();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') showAt(currentIndex - 1);
+    if (e.key === 'ArrowRight') showAt(currentIndex + 1);
+  });
+</script>

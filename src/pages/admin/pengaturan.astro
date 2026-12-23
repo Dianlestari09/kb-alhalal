@@ -1,0 +1,369 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { FALLBACK_SETTINGS } from '../../data/fallback';
+import type { SiteSettings } from '../../lib/types';
+
+const { data } = await Astro.locals.supabase!
+  .from('site_settings')
+  .select('*')
+  .eq('id', 1)
+  .maybeSingle();
+
+const settings: SiteSettings = {
+  ...FALLBACK_SETTINGS,
+  ...(data || {}),
+  mission_items: Array.isArray(data?.mission_items)
+    ? data.mission_items
+    : FALLBACK_SETTINGS.mission_items,
+  operating_hours: Array.isArray(data?.operating_hours)
+    ? data.operating_hours
+    : FALLBACK_SETTINGS.operating_hours,
+};
+---
+
+<AdminLayout title="Pengaturan Situs & SEO" activeMenu="pengaturan">
+  <form id="settingsForm" class="space-y-6">
+    <!-- Hero & Identitas -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100 space-y-4">
+      <h2 class="font-display text-lg font-bold text-brand-900 border-b border-brand-50 pb-3">
+        1. Identitas &amp; Bagian Hero
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="admin-label" for="site_name">Nama Lembaga</label>
+          <input id="site_name" name="site_name" class="admin-input" required value={settings.site_name} />
+        </div>
+        <div>
+          <label class="admin-label" for="short_name">Nama Pendek (Header)</label>
+          <input id="short_name" name="short_name" class="admin-input" required value={settings.short_name} />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="tagline">Tagline Singkat</label>
+          <input id="tagline" name="tagline" class="admin-input" value={settings.tagline} />
+        </div>
+        <div>
+          <label class="admin-label" for="hero_badge">Lencana Hero</label>
+          <input id="hero_badge" name="hero_badge" class="admin-input" value={settings.hero_badge} />
+        </div>
+        <div>
+          <label class="admin-label" for="hero_cta_label">Label Tombol Utama Hero</label>
+          <input id="hero_cta_label" name="hero_cta_label" class="admin-input" value={settings.hero_cta_label} />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="hero_title">Judul Utama Hero</label>
+          <input id="hero_title" name="hero_title" class="admin-input" required value={settings.hero_title} />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="hero_subtitle">Subjudul Hero</label>
+          <textarea id="hero_subtitle" name="hero_subtitle" rows="2" class="admin-input">{settings.hero_subtitle}</textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="hero_image_url">Foto Utama Hero</label>
+          <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+            <img
+              id="heroPreview"
+              src={settings.hero_image_url}
+              alt="Preview hero"
+              class="h-20 w-28 rounded-xl object-cover ring-1 ring-brand-100 bg-brand-50 shrink-0"
+            />
+            <div class="flex-1 w-full space-y-2">
+              <input id="hero_image_url" name="hero_image_url" class="admin-input" value={settings.hero_image_url} />
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100">
+                <span>Upload Foto Hero Baru</span>
+                <input type="file" accept="image/*" class="hidden" data-upload-target="hero_image_url" data-preview="heroPreview" data-folder="hero" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="admin-label" for="hero_cta_href">Link Tombol Hero</label>
+          <input id="hero_cta_href" name="hero_cta_href" class="admin-input" value={settings.hero_cta_href} />
+        </div>
+      </div>
+    </section>
+
+    <!-- Tentang, Visi & Misi -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100 space-y-4">
+      <h2 class="font-display text-lg font-bold text-brand-900 border-b border-brand-50 pb-3">
+        2. Tentang Kami, Visi &amp; Misi
+      </h2>
+      <div class="grid gap-4">
+        <div>
+          <label class="admin-label" for="about_title">Judul Tentang Kami</label>
+          <input id="about_title" name="about_title" class="admin-input" required value={settings.about_title} />
+        </div>
+        <div>
+          <label class="admin-label" for="about_body">Deskripsi Tentang Kami</label>
+          <textarea id="about_body" name="about_body" rows="4" class="admin-input">{settings.about_body}</textarea>
+        </div>
+        <div>
+          <label class="admin-label" for="vision_title">Judul Visi</label>
+          <input id="vision_title" name="vision_title" class="admin-input" value={settings.vision_title} />
+        </div>
+        <div>
+          <label class="admin-label" for="vision_body">Isi Visi</label>
+          <textarea id="vision_body" name="vision_body" rows="3" class="admin-input">{settings.vision_body}</textarea>
+        </div>
+        <div>
+          <label class="admin-label" for="mission_items">Poin Misi (satu baris per poin)</label>
+          <textarea id="mission_items" rows="5" class="admin-input">{settings.mission_items.join('\n')}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Akreditasi -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100 space-y-4">
+      <h2 class="font-display text-lg font-bold text-brand-900 border-b border-brand-50 pb-3">
+        3. Akreditasi
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label class="admin-label" for="accreditation_grade">Nilai / Grade</label>
+          <input id="accreditation_grade" name="accreditation_grade" class="admin-input" required value={settings.accreditation_grade} />
+        </div>
+        <div>
+          <label class="admin-label" for="accreditation_title">Judul Akreditasi</label>
+          <input id="accreditation_title" name="accreditation_title" class="admin-input" value={settings.accreditation_title} />
+        </div>
+        <div>
+          <label class="admin-label" for="accreditation_status">Status</label>
+          <input id="accreditation_status" name="accreditation_status" class="admin-input" value={settings.accreditation_status} />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="admin-label" for="accreditation_body">Deskripsi Akreditasi</label>
+          <textarea id="accreditation_body" name="accreditation_body" rows="3" class="admin-input">{settings.accreditation_body}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Jam Operasional & Kontak -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100 space-y-4">
+      <h2 class="font-display text-lg font-bold text-brand-900 border-b border-brand-50 pb-3">
+        4. Jam Operasional, Alamat &amp; Kontak
+      </h2>
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="admin-label mb-0">Jam Operasional</label>
+          <button
+            type="button"
+            id="addHourBtn"
+            class="rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100 cursor-pointer"
+          >
+            + Tambah Hari
+          </button>
+        </div>
+        <div id="hoursContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="address">Alamat Lengkap</label>
+          <textarea id="address" name="address" rows="2" class="admin-input">{settings.address}</textarea>
+        </div>
+        <div>
+          <label class="admin-label" for="whatsapp_number">Nomor WhatsApp (format 628...)</label>
+          <input id="whatsapp_number" name="whatsapp_number" class="admin-input" value={settings.whatsapp_number} />
+        </div>
+        <div>
+          <label class="admin-label" for="email">Email Resmi</label>
+          <input id="email" name="email" type="email" class="admin-input" value={settings.email} />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="whatsapp_message">Pesan Pembuka WhatsApp</label>
+          <input id="whatsapp_message" name="whatsapp_message" class="admin-input" value={settings.whatsapp_message} />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="maps_embed_url">URL Embed Google Maps (iframe src)</label>
+          <input id="maps_embed_url" name="maps_embed_url" class="admin-input" value={settings.maps_embed_url} />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="maps_link_url">Link Tombol Buka Google Maps</label>
+          <input id="maps_link_url" name="maps_link_url" class="admin-input" value={settings.maps_link_url} />
+        </div>
+      </div>
+    </section>
+
+    <!-- Sosmed & Footer -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100 space-y-4">
+      <h2 class="font-display text-lg font-bold text-brand-900 border-b border-brand-50 pb-3">
+        5. Media Sosial &amp; Footer
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label class="admin-label" for="instagram_url">URL Instagram</label>
+          <input id="instagram_url" name="instagram_url" class="admin-input" value={settings.instagram_url} />
+        </div>
+        <div>
+          <label class="admin-label" for="youtube_url">URL YouTube</label>
+          <input id="youtube_url" name="youtube_url" class="admin-input" value={settings.youtube_url} />
+        </div>
+        <div>
+          <label class="admin-label" for="tiktok_url">URL TikTok (opsional)</label>
+          <input id="tiktok_url" name="tiktok_url" class="admin-input" value={settings.tiktok_url} />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="admin-label" for="footer_description">Deskripsi Singkat Footer</label>
+          <textarea id="footer_description" name="footer_description" rows="2" class="admin-input">{settings.footer_description}</textarea>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="admin-label" for="footer_copyright">Teks Copyright Footer</label>
+          <input id="footer_copyright" name="footer_copyright" class="admin-input" value={settings.footer_copyright} />
+        </div>
+      </div>
+    </section>
+
+    <!-- SEO & Metadata -->
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100 space-y-4">
+      <h2 class="font-display text-lg font-bold text-brand-900 border-b border-brand-50 pb-3">
+        6. Pengaturan SEO &amp; Pratinjau Bagikan (Open Graph)
+      </h2>
+      <div class="grid gap-4">
+        <div>
+          <label class="admin-label" for="seo_title">Judul SEO (&lt;title&gt;)</label>
+          <input id="seo_title" name="seo_title" class="admin-input" value={settings.seo_title} />
+        </div>
+        <div>
+          <label class="admin-label" for="seo_description">Meta Description (ideal 120–160 karakter)</label>
+          <textarea id="seo_description" name="seo_description" rows="2" class="admin-input">{settings.seo_description}</textarea>
+        </div>
+        <div>
+          <label class="admin-label" for="seo_keywords">Kata Kunci SEO (pisahkan dengan koma)</label>
+          <input id="seo_keywords" name="seo_keywords" class="admin-input" value={settings.seo_keywords} />
+        </div>
+        <div>
+          <label class="admin-label" for="og_image_url">Gambar Open Graph (WhatsApp/Facebook preview)</label>
+          <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+            <img
+              id="ogPreview"
+              src={settings.og_image_url || settings.hero_image_url}
+              alt="Preview OG"
+              class="h-16 w-28 rounded-xl object-cover ring-1 ring-brand-100 bg-brand-50 shrink-0"
+            />
+            <div class="flex-1 w-full space-y-2">
+              <input id="og_image_url" name="og_image_url" class="admin-input" value={settings.og_image_url} />
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100">
+                <span>Upload Gambar OG</span>
+                <input type="file" accept="image/*" class="hidden" data-upload-target="og_image_url" data-preview="ogPreview" data-folder="seo" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="sticky bottom-4 flex justify-end">
+      <button
+        id="saveSettingsBtn"
+        type="submit"
+        class="rounded-full bg-brand-600 px-8 py-3 text-sm font-bold text-white shadow-xl shadow-brand-900/20 transition hover:bg-brand-700 disabled:opacity-60 cursor-pointer"
+      >
+        Simpan Semua Pengaturan
+      </button>
+    </div>
+  </form>
+
+  <script is:inline define:vars={{ initialHours: settings.operating_hours }}>
+    const hoursContainer = document.getElementById('hoursContainer');
+    let hours = Array.isArray(initialHours) ? [...initialHours] : [];
+
+    function renderHours() {
+      hoursContainer.innerHTML = hours
+        .map(
+          (row, idx) => `
+          <div class="flex gap-2 items-center">
+            <input type="text" placeholder="Hari (mis. Senin)" value="${String(row.day || '').replace(/"/g, '&quot;')}" data-hour-day="${idx}" class="admin-input flex-1" />
+            <input type="text" placeholder="Jam (mis. 08.00 - 11.00 WIB)" value="${String(row.time || '').replace(/"/g, '&quot;')}" data-hour-time="${idx}" class="admin-input flex-1" />
+            <button type="button" data-remove-hour="${idx}" class="rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">Hapus</button>
+          </div>`
+        )
+        .join('');
+    }
+
+    hoursContainer.addEventListener('input', (e) => {
+      const target = e.target;
+      if (target.dataset.hourDay !== undefined) {
+        hours[Number(target.dataset.hourDay)].day = target.value;
+      }
+      if (target.dataset.hourTime !== undefined) {
+        hours[Number(target.dataset.hourTime)].time = target.value;
+      }
+    });
+
+    hoursContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-hour]');
+      if (!btn) return;
+      hours.splice(Number(btn.dataset.removeHour), 1);
+      renderHours();
+    });
+
+    document.getElementById('addHourBtn').addEventListener('click', () => {
+      hours.push({ day: '', time: '08.00 - 11.00 WIB' });
+      renderHours();
+    });
+
+    renderHours();
+
+    // Image uploaders
+    document.querySelectorAll('[data-upload-target]').forEach((input) => {
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const targetId = input.dataset.uploadTarget;
+        const previewId = input.dataset.preview;
+        const folder = input.dataset.folder || 'settings';
+        try {
+          window.showToast('Mengunggah foto...', 'info');
+          const url = await window.uploadMedia(file, folder);
+          document.getElementById(targetId).value = url;
+          const img = document.getElementById(previewId);
+          if (img) img.src = url;
+          window.showToast('Foto berhasil diunggah!');
+        } catch (err) {
+          window.showToast(err.message, 'error');
+        } finally {
+          input.value = '';
+        }
+      });
+    });
+
+    // Save form
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('saveSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const form = e.target;
+      const payload = {};
+      new FormData(form).forEach((val, key) => {
+        payload[key] = String(val);
+      });
+
+      payload.mission_items = document
+        .getElementById('mission_items')
+        .value.split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      payload.operating_hours = hours
+        .map((h) => ({ day: (h.day || '').trim(), time: (h.time || '').trim() }))
+        .filter((h) => h.day && h.time);
+
+      try {
+        const res = await fetch('/api/admin/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan pengaturan.');
+        window.showToast('Pengaturan situs & SEO berhasil disimpan!');
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Semua Pengaturan';
+      }
+    });
+  </script>
+</AdminLayout>

@@ -1,0 +1,235 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import type { TeamMember } from '../../lib/types';
+
+const { data } = await Astro.locals.supabase!
+  .from('team_members')
+  .select('*')
+  .order('sort_order', { ascending: true })
+  .order('created_at', { ascending: true });
+
+const items = (data || []) as TeamMember[];
+---
+
+<AdminLayout title="Tim Pengurus & Guru" activeMenu="tim">
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-muted">Atur profil kepala sekolah dan guru pendamping KB Al Halal.</p>
+      <button
+        type="button"
+        id="addBtn"
+        class="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-700 cursor-pointer"
+      >
+        + Tambah Anggota Tim
+      </button>
+    </div>
+
+    <div id="itemsList" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+  </div>
+
+  <!-- Modal Form -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="modalTitle" class="font-display text-xl font-bold text-brand-900">Tambah Anggota Tim</h2>
+        <button type="button" data-close-modal class="text-muted hover:text-ink font-bold text-xl cursor-pointer">&times;</button>
+      </div>
+      <form id="editorForm" class="space-y-4">
+        <input type="hidden" id="itemId" />
+        <div>
+          <label class="admin-label" for="name">Nama Lengkap</label>
+          <input id="name" required class="admin-input" placeholder="Contoh: Yakut Udhiyah" />
+        </div>
+        <div>
+          <label class="admin-label" for="role">Jabatan</label>
+          <input id="role" required class="admin-input" placeholder="Contoh: Guru Pendamping" />
+        </div>
+        <div>
+          <label class="admin-label" for="description">Deskripsi Singkat</label>
+          <textarea id="description" rows="2" class="admin-input" placeholder="Mendampingi pembelajaran di kelas..."></textarea>
+        </div>
+        <div>
+          <label class="admin-label" for="photo_url">Foto Profil</label>
+          <div class="flex items-center gap-3">
+            <img id="photoPreview" src="/images/kepala-sekolah.webp" alt="Preview" class="h-14 w-14 rounded-full object-cover object-top ring-2 ring-brand-100 bg-brand-50 shrink-0" />
+            <div class="flex-1 space-y-1.5">
+              <input id="photo_url" class="admin-input" placeholder="/images/... atau upload" />
+              <label class="inline-flex cursor-pointer items-center rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100">
+                Upload Foto
+                <input id="photoFile" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="admin-label" for="sort_order">Urutan Tampil</label>
+            <input id="sort_order" type="number" min="0" class="admin-input" value="0" />
+          </div>
+          <div class="space-y-2 pt-5">
+            <label class="flex items-center gap-2 text-sm font-medium text-ink">
+              <input id="is_leader" type="checkbox" class="h-4 w-4 accent-brand-600" />
+              Pimpinan / Kepala
+            </label>
+            <label class="flex items-center gap-2 text-sm font-medium text-ink">
+              <input id="is_active" type="checkbox" class="h-4 w-4 accent-brand-600" checked />
+              Tampilkan di Situs
+            </label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-brand-50">
+          <button type="button" data-close-modal class="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted hover:bg-brand-50 cursor-pointer">Batal</button>
+          <button type="submit" id="saveBtn" class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700 cursor-pointer">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ initialItems: items }}>
+    const API_URL = '/api/admin/items/team_members';
+    let items = Array.isArray(initialItems) ? [...initialItems] : [];
+
+    const listEl = document.getElementById('itemsList');
+    const modal = document.getElementById('editorModal');
+    const form = document.getElementById('editorForm');
+    const photoPreview = document.getElementById('photoPreview');
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      if (!items.length) {
+        listEl.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl bg-white p-10 text-center text-muted ring-1 ring-brand-100">Belum ada data tim. Klik tombol "Tambah Anggota Tim".</div>`;
+        return;
+      }
+      items.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      listEl.innerHTML = items
+        .map(
+          (item) => `
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100 flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <img src="${esc(item.photo_url || '/images/kepala-sekolah.webp')}" alt="${esc(item.name)}" class="h-16 w-16 rounded-full object-cover object-top ring-2 ring-brand-100 shrink-0 bg-brand-50" />
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${item.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                  ${item.is_leader ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">Pimpinan</span>' : ''}
+                  <span class="text-[10px] text-muted font-semibold">#${item.sort_order ?? 0}</span>
+                </div>
+                <h3 class="font-display text-base font-bold text-brand-900 truncate">${esc(item.name)}</h3>
+                <p class="text-xs font-semibold text-brand-600">${esc(item.role)}</p>
+                <p class="mt-1 text-xs text-muted line-clamp-2">${esc(item.description)}</p>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-3 border-t border-brand-50">
+              <button type="button" data-edit="${esc(item.id)}" class="flex-1 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100 cursor-pointer">Edit</button>
+              <button type="button" data-delete="${esc(item.id)}" class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">Hapus</button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function openModal(item = null) {
+      document.getElementById('modalTitle').textContent = item ? 'Edit Anggota Tim' : 'Tambah Anggota Tim';
+      document.getElementById('itemId').value = item?.id || '';
+      document.getElementById('name').value = item?.name || '';
+      document.getElementById('role').value = item?.role || '';
+      document.getElementById('description').value = item?.description || '';
+      document.getElementById('photo_url').value = item?.photo_url || '';
+      photoPreview.src = item?.photo_url || '/images/kepala-sekolah.webp';
+      document.getElementById('sort_order').value = item?.sort_order ?? items.length + 1;
+      document.getElementById('is_leader').checked = Boolean(item?.is_leader);
+      document.getElementById('is_active').checked = item ? Boolean(item.is_active) : true;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+    document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal));
+    document.getElementById('photo_url').addEventListener('input', (e) => {
+      photoPreview.src = e.target.value || '/images/kepala-sekolah.webp';
+    });
+
+    document.getElementById('photoFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        window.showToast('Mengunggah foto...', 'info');
+        const url = await window.uploadMedia(file, 'team');
+        document.getElementById('photo_url').value = url;
+        photoPreview.src = url;
+        window.showToast('Foto berhasil diunggah!');
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    listEl.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        const item = items.find((x) => x.id === editBtn.dataset.edit);
+        if (item) openModal(item);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete]');
+      if (delBtn) {
+        if (!confirm('Hapus anggota tim ini?')) return;
+        const id = delBtn.dataset.delete;
+        const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) return window.showToast(data.error || 'Gagal menghapus.', 'error');
+        items = items.filter((x) => x.id !== id);
+        render();
+        window.showToast('Anggota tim dihapus.');
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      const id = document.getElementById('itemId').value;
+      const payload = {
+        ...(id ? { id } : {}),
+        name: document.getElementById('name').value.trim(),
+        role: document.getElementById('role').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        photo_url: document.getElementById('photo_url').value.trim(),
+        sort_order: Number(document.getElementById('sort_order').value || 0),
+        is_leader: document.getElementById('is_leader').checked,
+        is_active: document.getElementById('is_active').checked,
+      };
+      try {
+        const res = await fetch(API_URL, {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan.');
+        if (id) {
+          items = items.map((x) => (x.id === id ? data.data : x));
+        } else {
+          items.push(data.data);
+        }
+        render();
+        closeModal();
+        window.showToast('Data tim berhasil disimpan!');
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    render();
+  </script>
+</AdminLayout>

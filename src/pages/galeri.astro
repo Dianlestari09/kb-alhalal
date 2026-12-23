@@ -1,0 +1,118 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { getPublicSiteData } from '../lib/data';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+
+const { settings, gallery } = await getPublicSiteData();
+const categories = ['Semua', ...Array.from(new Set(gallery.map((g) => g.category).filter(Boolean)))];
+const siteOrigin = (Astro.site?.toString() || import.meta.env.PUBLIC_SITE_URL || Astro.url.origin).replace(/\/$/, '');
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Galeri Foto', item: `${siteOrigin}/galeri` },
+  ],
+};
+---
+
+<BaseLayout
+  settings={settings}
+  title={`Galeri Foto - ${settings.site_name}`}
+  description={`Kumpulan dokumentasi foto kegiatan belajar, bermain, outing class, hari besar, dan fasilitas ${settings.site_name}.`}
+  canonicalPath="/galeri"
+  structuredData={structuredData}
+>
+  <PageHero
+    title="Galeri Kegiatan"
+    description="Dokumentasi momen belajar, bermain, peringatan hari besar, outing class, serta suasana kelas di lingkungan sekolah kami."
+    badge="Dokumentasi"
+    icon="image"
+    breadcrumbs={[{ label: 'Galeri' }]}
+  />
+
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12">
+    {categories.length > 2 && (
+      <div id="galleryFilters" class="flex flex-wrap gap-2 mb-8">
+        {categories.map((cat, index) => (
+          <button
+            type="button"
+            data-gallery-filter={cat}
+            class={`rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              index === 0
+                ? 'bg-brand-600 text-white shadow-sm'
+                : 'bg-white text-muted ring-1 ring-brand-100 hover:bg-brand-50 hover:text-brand-700'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    )}
+
+    {gallery.length > 0 ? (
+      <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {gallery.map((photo) => (
+          <button
+            type="button"
+            data-gallery-category={photo.category}
+            data-lightbox-src={photo.image_url}
+            data-lightbox-caption={photo.title}
+            class="gallery-card reveal group relative overflow-hidden rounded-2xl bg-brand-50 shadow-sm ring-1 ring-brand-100 text-left focus:outline-none focus:ring-4 focus:ring-brand-200 cursor-pointer"
+          >
+            <img
+              src={photo.image_url}
+              alt={photo.alt_text || photo.title}
+              loading="lazy"
+              width="500"
+              height="375"
+              class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-110"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-brand-900/80 via-brand-900/10 to-transparent opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition duration-300 flex flex-col justify-end p-3.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                {photo.category}
+              </span>
+              <span class="text-xs sm:text-sm font-semibold text-white leading-snug">
+                {photo.title}
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <div class="rounded-3xl bg-white p-12 text-center text-muted ring-1 ring-brand-100">
+        Belum ada foto di galeri.
+      </div>
+    )}
+  </section>
+
+  <Lightbox />
+
+  <script>
+    const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-gallery-filter]');
+    const galleryCards = document.querySelectorAll<HTMLElement>('.gallery-card');
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.galleryFilter || 'Semua';
+
+        filterButtons.forEach((b) => {
+          const isActive = b === btn;
+          b.className = isActive
+            ? 'rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition cursor-pointer bg-brand-600 text-white shadow-sm'
+            : 'rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-muted ring-1 ring-brand-100 hover:bg-brand-50 hover:text-brand-700';
+        });
+
+        galleryCards.forEach((card) => {
+          const cat = card.dataset.galleryCategory || '';
+          const show = selected === 'Semua' || cat === selected;
+          card.classList.toggle('hidden', !show);
+        });
+      });
+    });
+  </script>
+</BaseLayout>

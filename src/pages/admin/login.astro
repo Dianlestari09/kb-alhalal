@@ -1,0 +1,164 @@
+---
+import '../../styles/global.css';
+import Icon from '../../components/Icon.astro';
+
+const errorParam = Astro.url.searchParams.get('error');
+const configured = Astro.locals.supabaseConfigured;
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Login Admin — KB Al Halal</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen bg-brand-900 bg-pattern-islamic flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
+      <div class="text-center mb-7">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-md">
+          <Icon name="book-open" class="w-7 h-7" />
+        </div>
+        <h1 class="font-display text-2xl font-bold text-brand-900">Panel Admin KB Al Halal</h1>
+        <p class="mt-1 text-sm text-muted">Masuk untuk mengelola seluruh isi website</p>
+      </div>
+
+      {(!configured || errorParam === 'unconfigured') && (
+        <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
+          <strong class="block font-bold mb-1">Supabase belum terhubung</strong>
+          Salin <code>.env.example</code> menjadi <code>.env</code> lalu isi{' '}
+          <code>PUBLIC_SUPABASE_URL</code> dan <code>PUBLIC_SUPABASE_ANON_KEY</code> dari dashboard
+          Supabase Anda, serta jalankan <code>supabase/schema.sql</code> dan{' '}
+          <code>supabase/seed.sql</code>.
+        </div>
+      )}
+
+      {errorParam === 'forbidden' && (
+        <div class="mb-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-relaxed text-rose-800">
+          Akun ini berhasil login namun belum terdaftar di tabel <code>public.admin_users</code>.
+        </div>
+      )}
+
+      <div id="loginError" class="hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"></div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="email" class="admin-label">Email Admin</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="kbalhalal@gmail.com"
+            class="admin-input"
+          />
+        </div>
+
+        <div>
+          <label for="password" class="admin-label">Kata Sandi</label>
+          <div class="relative">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="admin-input pr-11"
+            />
+            <button
+              id="togglePasswordBtn"
+              type="button"
+              aria-label="Tampilkan kata sandi"
+              aria-pressed="false"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-muted transition hover:bg-brand-50 hover:text-brand-700 cursor-pointer"
+            >
+              <span id="eyeShowIcon"><Icon name="eye" class="w-4.5 h-4.5" /></span>
+              <span id="eyeHideIcon" class="hidden"><Icon name="eye-off" class="w-4.5 h-4.5" /></span>
+            </button>
+          </div>
+        </div>
+
+        <button
+          id="submitBtn"
+          type="submit"
+          class="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60 cursor-pointer"
+        >
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div class="mt-6 text-center">
+        <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-brand-700 transition">
+          <Icon name="arrow-left" class="w-3.5 h-3.5" />
+          Kembali ke Beranda
+        </a>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('loginForm') as HTMLFormElement | null;
+      const errorBox = document.getElementById('loginError');
+      const submitBtn = document.getElementById('submitBtn') as HTMLButtonElement | null;
+      const passwordInput = document.getElementById('password') as HTMLInputElement | null;
+      const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+      const eyeShowIcon = document.getElementById('eyeShowIcon');
+      const eyeHideIcon = document.getElementById('eyeHideIcon');
+
+      togglePasswordBtn?.addEventListener('click', () => {
+        if (!passwordInput || !eyeShowIcon || !eyeHideIcon) return;
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        eyeShowIcon.classList.toggle('hidden', isHidden);
+        eyeHideIcon.classList.toggle('hidden', !isHidden);
+        togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
+        togglePasswordBtn.setAttribute(
+          'aria-label',
+          isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+        );
+      });
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!errorBox || !submitBtn) return;
+
+        errorBox.classList.add('hidden');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Memproses...';
+
+        const email = (document.getElementById('email') as HTMLInputElement).value;
+        const password = (document.getElementById('password') as HTMLInputElement).value;
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            errorBox.textContent = data.error || 'Gagal masuk. Periksa kembali akun Anda.';
+            errorBox.classList.remove('hidden');
+          } else {
+            window.location.href = '/admin';
+          }
+        } catch {
+          errorBox.textContent = 'Terjadi gangguan jaringan. Coba lagi.';
+          errorBox.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Masuk ke Dashboard';
+        }
+      });
+    </script>
+  </body>
+</html>

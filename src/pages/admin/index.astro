@@ -1,0 +1,127 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+
+const supabase = Astro.locals.supabase!;
+
+const [announcementsRes, teamRes, programsRes, activitiesRes, facilitiesRes, galleryRes, settingsRes] =
+  await Promise.all([
+    supabase.from('announcements').select('*', { count: 'exact', head: true }),
+    supabase.from('team_members').select('*', { count: 'exact', head: true }),
+    supabase.from('programs').select('*', { count: 'exact', head: true }),
+    supabase.from('activities').select('*', { count: 'exact', head: true }),
+    supabase.from('facilities').select('*', { count: 'exact', head: true }),
+    supabase.from('gallery_items').select('*', { count: 'exact', head: true }),
+    supabase.from('site_settings').select('site_name, accreditation_grade, updated_at').eq('id', 1).maybeSingle(),
+  ]);
+
+const cards = [
+  { label: 'Pengumuman', count: announcementsRes.count ?? 0, href: '/admin/pengumuman', icon: 'megaphone', color: 'bg-amber-100 text-amber-600' },
+  { label: 'Tim & Guru', count: teamRes.count ?? 0, href: '/admin/tim', icon: 'users', color: 'bg-brand-100 text-brand-700' },
+  { label: 'Program Belajar', count: programsRes.count ?? 0, href: '/admin/program', icon: 'smile', color: 'bg-amber-100 text-amber-600' },
+  { label: 'Kegiatan Sekolah', count: activitiesRes.count ?? 0, href: '/admin/kegiatan', icon: 'calendar', color: 'bg-brand-100 text-brand-700' },
+  { label: 'Fasilitas', count: facilitiesRes.count ?? 0, href: '/admin/fasilitas', icon: 'building', color: 'bg-amber-100 text-amber-600' },
+  { label: 'Galeri Foto', count: galleryRes.count ?? 0, href: '/admin/galeri', icon: 'image', color: 'bg-emerald-100 text-emerald-700' },
+];
+
+const lastUpdated = settingsRes.data?.updated_at
+  ? new Date(settingsRes.data.updated_at).toLocaleString('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+  : '-';
+---
+
+<AdminLayout title="Ringkasan Dashboard" activeMenu="dashboard">
+  <div class="space-y-6">
+    <div class="rounded-3xl bg-gradient-to-r from-brand-800 to-brand-600 p-6 sm:p-8 text-white shadow-md">
+      <h2 class="font-display text-2xl sm:text-3xl font-bold">
+        Selamat Datang di Panel Admin {settingsRes.data?.site_name || 'KB Al Halal'}
+      </h2>
+      <p class="mt-2 text-sm sm:text-base text-brand-100 max-w-2xl">
+        Semua perubahan yang Anda simpan di sini langsung tersimpan ke Supabase dan otomatis tampil di website publik dalam hitungan detik (cache CDN diperbarui setiap 60 detik).
+      </p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a
+          href="/admin/pengaturan"
+          class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
+        >
+          <Icon name="settings" class="w-4 h-4" />
+          Atur Profil &amp; SEO
+        </a>
+        <a
+          href="/admin/pengumuman"
+          class="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition"
+        >
+          <Icon name="megaphone" class="w-4 h-4" />
+          Buat Pengumuman
+        </a>
+        <a
+          href="/admin/kegiatan"
+          class="inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition"
+        >
+          <Icon name="plus" class="w-4 h-4" />
+          Kelola Kegiatan
+        </a>
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
+        <a
+          href={card.href}
+          class="group rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div class={`mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl ${card.color}`}>
+            <Icon name={card.icon} class="w-5 h-5" />
+          </div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">{card.label}</p>
+          <p class="mt-1 font-display text-3xl font-bold text-brand-900 group-hover:text-brand-600 transition">
+            {card.count}
+          </p>
+        </a>
+      ))}
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100">
+        <h3 class="font-display text-lg font-bold text-brand-900 mb-3">Status Sistem</h3>
+        <ul class="space-y-2.5 text-sm">
+          <li class="flex items-center justify-between border-b border-brand-50 pb-2">
+            <span class="text-muted">Koneksi Supabase</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+              Aktif
+            </span>
+          </li>
+          <li class="flex items-center justify-between border-b border-brand-50 pb-2">
+            <span class="text-muted">Akreditasi Tercatat</span>
+            <span class="font-bold text-brand-900">Grade {settingsRes.data?.accreditation_grade || 'B'}</span>
+          </li>
+          <li class="flex items-center justify-between">
+            <span class="text-muted">Terakhir Diperbarui</span>
+            <span class="font-semibold text-ink">{lastUpdated}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-100">
+        <h3 class="font-display text-lg font-bold text-brand-900 mb-3">Tips SEO &amp; Konten</h3>
+        <ul class="space-y-2 text-sm text-muted">
+          <li class="flex items-start gap-2">
+            <Icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand-600" />
+            <span>Gunakan foto berformat WebP/JPG di bawah 1 MB agar website tetap cepat.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <Icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand-600" />
+            <span>Isi deskripsi singkat kegiatan dan fasilitas dengan kata kunci lokal (Malang, Bumiayu, PAUD Islami).</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <Icon name="check" class="w-4 h-4 mt-0.5 shrink-0 text-brand-600" />
+            <span><code>/sitemap.xml</code> otomatis diperbarui setiap ada kegiatan atau fasilitas baru.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</AdminLayout>

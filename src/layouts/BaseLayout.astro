@@ -1,0 +1,140 @@
+---
+import '../styles/global.css';
+import type { SiteSettings } from '../lib/types';
+import { buildWhatsappUrl } from '../lib/data';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  settings: SiteSettings;
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  canonicalPath?: string;
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const {
+  settings,
+  title = settings.seo_title || settings.site_name,
+  description = settings.seo_description || settings.tagline,
+  ogImage = settings.og_image_url || settings.hero_image_url || '/images/hero-kb-al-halal.webp',
+  canonicalPath,
+  structuredData,
+  noindex = false,
+} = Astro.props;
+
+const siteOrigin = (Astro.site?.toString() || import.meta.env.PUBLIC_SITE_URL || Astro.url.origin).replace(/\/$/, '');
+const canonicalUrl = new URL(canonicalPath || Astro.url.pathname, `${siteOrigin}/`).toString();
+const ogImageAbsolute = ogImage.startsWith('http')
+  ? ogImage
+  : new URL(ogImage.startsWith('/') ? ogImage : `/${ogImage}`, `${siteOrigin}/`).toString();
+
+const waUrl = buildWhatsappUrl(settings.whatsapp_number, settings.whatsapp_message);
+
+const defaultJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Preschool',
+  name: settings.site_name,
+  description: settings.seo_description,
+  url: siteOrigin,
+  image: ogImageAbsolute,
+  email: settings.email || undefined,
+  telephone: settings.whatsapp_number ? `+${settings.whatsapp_number.replace(/\D/g, '')}` : undefined,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: settings.address,
+    addressLocality: 'Malang',
+    addressRegion: 'Jawa Timur',
+    postalCode: '65135',
+    addressCountry: 'ID',
+  },
+  sameAs: [settings.instagram_url, settings.youtube_url, settings.tiktok_url].filter(Boolean),
+};
+
+const jsonLdPayload = structuredData || defaultJsonLd;
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {settings.seo_keywords && <meta name="keywords" content={settings.seo_keywords} />}
+    <meta name="author" content={settings.site_name} />
+    <meta name="theme-color" content="#0F6E7A" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content={settings.site_name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageAbsolute} />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageAbsolute} />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLdPayload)} />
+  </head>
+  <body class="bg-cream text-ink antialiased min-h-screen flex flex-col">
+    <SiteHeader settings={settings} />
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <SiteFooter settings={settings} />
+
+    <!-- Floating WhatsApp Button -->
+    {settings.whatsapp_number && (
+      <a
+        href={waUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat WhatsApp KB Al Halal"
+        class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#16A34A] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:bg-[#15803D] focus:outline-none focus:ring-4 focus:ring-emerald-300"
+      >
+        <Icon name="whatsapp" class="w-5 h-5" />
+        <span class="hidden sm:inline">Tanya via WhatsApp</span>
+      </a>
+    )}
+
+    <script>
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+      );
+      document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+    </script>
+  </body>
+</html>

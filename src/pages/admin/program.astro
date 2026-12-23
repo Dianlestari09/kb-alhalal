@@ -1,0 +1,189 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { ICON_OPTIONS } from '../../lib/validation';
+import type { ProgramItem } from '../../lib/types';
+
+const { data } = await Astro.locals.supabase!
+  .from('programs')
+  .select('*')
+  .order('sort_order', { ascending: true })
+  .order('created_at', { ascending: true });
+
+const items = (data || []) as ProgramItem[];
+---
+
+<AdminLayout title="Program Pendidikan" activeMenu="program">
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-muted">Kelola daftar pilar dan program pendidikan unggulan.</p>
+      <button
+        type="button"
+        id="addBtn"
+        class="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-700 cursor-pointer"
+      >
+        + Tambah Program
+      </button>
+    </div>
+
+    <div id="itemsList" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+  </div>
+
+  <!-- Modal -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="modalTitle" class="font-display text-xl font-bold text-brand-900">Tambah Program</h2>
+        <button type="button" data-close-modal class="text-muted hover:text-ink font-bold text-xl cursor-pointer">&times;</button>
+      </div>
+      <form id="editorForm" class="space-y-4">
+        <input type="hidden" id="itemId" />
+        <div>
+          <label class="admin-label" for="title">Judul Program</label>
+          <input id="title" required class="admin-input" placeholder="Contoh: Bermain Aktif & Menyenangkan" />
+        </div>
+        <div>
+          <label class="admin-label" for="description">Deskripsi</label>
+          <textarea id="description" rows="3" class="admin-input"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="admin-label" for="icon">Ikon</label>
+            <select id="icon" class="admin-input">
+              {ICON_OPTIONS.map((opt) => (
+                <option value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label class="admin-label" for="sort_order">Urutan</label>
+            <input id="sort_order" type="number" min="0" class="admin-input" value="0" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm font-medium text-ink">
+          <input id="is_active" type="checkbox" class="h-4 w-4 accent-brand-600" checked />
+          Tampilkan di Website
+        </label>
+        <div class="flex justify-end gap-2 pt-3 border-t border-brand-50">
+          <button type="button" data-close-modal class="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted hover:bg-brand-50 cursor-pointer">Batal</button>
+          <button type="submit" id="saveBtn" class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700 cursor-pointer">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ initialItems: items }}>
+    const API_URL = '/api/admin/items/programs';
+    let items = Array.isArray(initialItems) ? [...initialItems] : [];
+
+    const listEl = document.getElementById('itemsList');
+    const modal = document.getElementById('editorModal');
+    const form = document.getElementById('editorForm');
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      if (!items.length) {
+        listEl.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl bg-white p-10 text-center text-muted ring-1 ring-brand-100">Belum ada program pendidikan.</div>`;
+        return;
+      }
+      items.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      listEl.innerHTML = items
+        .map(
+          (item) => `
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${item.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                <span class="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">ikon: ${esc(item.icon)}</span>
+                <span class="text-[10px] text-muted font-semibold">#${item.sort_order ?? 0}</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-brand-900">${esc(item.title)}</h3>
+              <p class="mt-1.5 text-sm text-muted">${esc(item.description)}</p>
+            </div>
+            <div class="flex gap-2 pt-3 border-t border-brand-50">
+              <button type="button" data-edit="${esc(item.id)}" class="flex-1 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100 cursor-pointer">Edit</button>
+              <button type="button" data-delete="${esc(item.id)}" class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">Hapus</button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function openModal(item = null) {
+      document.getElementById('modalTitle').textContent = item ? 'Edit Program' : 'Tambah Program';
+      document.getElementById('itemId').value = item?.id || '';
+      document.getElementById('title').value = item?.title || '';
+      document.getElementById('description').value = item?.description || '';
+      document.getElementById('icon').value = item?.icon || 'smile';
+      document.getElementById('sort_order').value = item?.sort_order ?? items.length + 1;
+      document.getElementById('is_active').checked = item ? Boolean(item.is_active) : true;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+    document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal));
+
+    listEl.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        const item = items.find((x) => x.id === editBtn.dataset.edit);
+        if (item) openModal(item);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete]');
+      if (delBtn) {
+        if (!confirm('Hapus program ini?')) return;
+        const id = delBtn.dataset.delete;
+        const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) return window.showToast(data.error || 'Gagal menghapus.', 'error');
+        items = items.filter((x) => x.id !== id);
+        render();
+        window.showToast('Program dihapus.');
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      const id = document.getElementById('itemId').value;
+      const payload = {
+        ...(id ? { id } : {}),
+        title: document.getElementById('title').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        icon: document.getElementById('icon').value,
+        sort_order: Number(document.getElementById('sort_order').value || 0),
+        is_active: document.getElementById('is_active').checked,
+      };
+      try {
+        const res = await fetch(API_URL, {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan.');
+        if (id) items = items.map((x) => (x.id === id ? data.data : x));
+        else items.push(data.data);
+        render();
+        closeModal();
+        window.showToast('Program berhasil disimpan!');
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    render();
+  </script>
+</AdminLayout>

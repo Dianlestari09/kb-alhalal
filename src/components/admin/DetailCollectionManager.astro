@@ -1,0 +1,419 @@
+---
+import { ICON_OPTIONS } from '../../lib/validation';
+import type { DetailContentItem } from '../../lib/types';
+
+interface Props {
+  table: 'activities' | 'facilities';
+  labelSingular: string;
+  labelPlural: string;
+  publicPrefix: string;
+  defaultHighlightsTitle: string;
+  initialItems: DetailContentItem[];
+}
+
+const {
+  table,
+  labelSingular,
+  labelPlural,
+  publicPrefix,
+  defaultHighlightsTitle,
+  initialItems,
+} = Astro.props;
+---
+
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-muted">
+      Setiap {labelSingular.toLowerCase()} memiliki halaman SEO sendiri di <code>{publicPrefix}/[slug]</code> beserta galeri fotonya.
+    </p>
+    <button
+      type="button"
+      id="addBtn"
+      class="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-700 cursor-pointer"
+    >
+      + Tambah {labelSingular}
+    </button>
+  </div>
+
+  <div id="itemsList" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+</div>
+
+<!-- Modal Editor -->
+<div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm">
+  <div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-7 shadow-2xl">
+    <div class="flex items-center justify-between mb-5 border-b border-brand-50 pb-3">
+      <h2 id="modalTitle" class="font-display text-xl font-bold text-brand-900">Tambah {labelSingular}</h2>
+      <button type="button" data-close-modal class="text-muted hover:text-ink font-bold text-2xl leading-none cursor-pointer">&times;</button>
+    </div>
+
+    <form id="editorForm" class="space-y-5">
+      <input type="hidden" id="itemId" />
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="admin-label" for="title">Judul {labelSingular}</label>
+          <input id="title" required class="admin-input" />
+        </div>
+        <div>
+          <label class="admin-label" for="slug">Slug URL (otomatis)</label>
+          <input id="slug" required class="admin-input font-mono text-xs" placeholder="contoh-slug-seo" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="subtitle">Subjudul</label>
+          <input id="subtitle" class="admin-input" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="short_description">Ringkasan Singkat (untuk kartu &amp; SEO meta description)</label>
+          <textarea id="short_description" rows="2" class="admin-input"></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="full_description">Deskripsi Lengkap</label>
+          <textarea id="full_description" rows="3" class="admin-input"></textarea>
+        </div>
+        <div>
+          <label class="admin-label" for="icon">Ikon</label>
+          <select id="icon" class="admin-input">
+            {ICON_OPTIONS.map((opt) => (
+              <option value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="admin-label" for="sort_order">Urutan</label>
+            <input id="sort_order" type="number" min="0" class="admin-input" value="0" />
+          </div>
+          <label class="flex items-center gap-2 text-sm font-medium text-ink pt-6">
+            <input id="is_active" type="checkbox" class="h-4 w-4 accent-brand-600" checked />
+            Aktif
+          </label>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="admin-label" for="cover_image_url">Foto Sampul</label>
+          <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+            <img id="coverPreview" src="/images/hero-kb-al-halal.webp" alt="Preview" class="h-20 w-28 rounded-xl object-cover ring-1 ring-brand-100 bg-brand-50 shrink-0" />
+            <div class="flex-1 w-full space-y-1.5">
+              <input id="cover_image_url" class="admin-input" placeholder="/images/... atau upload" />
+              <label class="inline-flex cursor-pointer items-center rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100">
+                Upload Foto Sampul
+                <input id="coverFile" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Cards -->
+      <div class="rounded-2xl bg-brand-50/50 p-4 space-y-3 ring-1 ring-brand-100">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-brand-900">Kartu Informasi Singkat</h3>
+          <button type="button" id="addInfoCardBtn" class="rounded-lg bg-white px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 cursor-pointer">
+            + Tambah Kartu
+          </button>
+        </div>
+        <div id="infoCardsContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- Highlights -->
+      <div class="space-y-2">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="admin-label" for="highlights_title">Judul Daftar Poin</label>
+            <input id="highlights_title" class="admin-input" placeholder={defaultHighlightsTitle} />
+          </div>
+        </div>
+        <label class="admin-label" for="highlights">Poin-poin Utama (satu baris per poin)</label>
+        <textarea id="highlights" rows="4" class="admin-input" placeholder="Tulis satu poin per baris..."></textarea>
+      </div>
+
+      <!-- Gallery -->
+      <div class="rounded-2xl bg-amber-50/60 p-4 space-y-3 ring-1 ring-amber-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-brand-900">Galeri Dokumentasi</h3>
+          <div class="flex gap-2">
+            <label class="cursor-pointer rounded-lg bg-amber-500 px-3 py-1 text-xs font-bold text-brand-900 hover:bg-amber-400">
+              Upload Foto
+              <input id="galleryUploadFile" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <button type="button" id="addGalleryRowBtn" class="rounded-lg bg-white px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 cursor-pointer">
+              + Tambah URL
+            </button>
+          </div>
+        </div>
+        <div id="galleryContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-brand-50 sticky bottom-0 bg-white pb-1">
+        <button type="button" data-close-modal class="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted hover:bg-brand-50 cursor-pointer">Batal</button>
+        <button type="submit" id="saveBtn" class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-700 cursor-pointer">Simpan {labelSingular}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script is:inline define:vars={{ initialItems, table, labelSingular, labelPlural, publicPrefix, defaultHighlightsTitle }}>
+  const API_URL = `/api/admin/items/${table}`;
+  let items = Array.isArray(initialItems) ? [...initialItems] : [];
+  let infoCards = [];
+  let gallery = [];
+  let slugEditedManually = false;
+
+  const listEl = document.getElementById('itemsList');
+  const modal = document.getElementById('editorModal');
+  const form = document.getElementById('editorForm');
+  const coverPreview = document.getElementById('coverPreview');
+  const infoCardsContainer = document.getElementById('infoCardsContainer');
+  const galleryContainer = document.getElementById('galleryContainer');
+
+  function esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderList() {
+    if (!items.length) {
+      listEl.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl bg-white p-10 text-center text-muted ring-1 ring-brand-100">Belum ada data ${esc(labelPlural.toLowerCase())}.</div>`;
+      return;
+    }
+    items.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    listEl.innerHTML = items
+      .map(
+        (item) => `
+        <div class="rounded-2xl bg-white overflow-hidden shadow-sm ring-1 ring-brand-100 flex flex-col">
+          <div class="relative aspect-[16/10] bg-brand-50">
+            <img src="${esc(item.cover_image_url || '/images/hero-kb-al-halal.webp')}" alt="${esc(item.title)}" class="h-full w-full object-cover" />
+            <span class="absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase shadow ${item.is_active ? 'bg-emerald-600 text-white' : 'bg-slate-600 text-white'}">${item.is_active ? 'Aktif' : 'Nonaktif'}</span>
+            <span class="absolute right-3 top-3 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-brand-900 shadow">#${item.sort_order ?? 0}</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-display text-lg font-bold text-brand-900 leading-snug">${esc(item.title)}</h3>
+              <p class="text-[11px] font-mono text-brand-600 mt-0.5">${esc(publicPrefix)}/${esc(item.slug)}</p>
+              <p class="mt-2 text-xs text-muted line-clamp-2">${esc(item.short_description)}</p>
+              <p class="mt-2 text-[11px] font-semibold text-muted">${(item.gallery || []).length} foto galeri • ${(item.highlights || []).length} poin</p>
+            </div>
+            <div class="flex gap-2 pt-3 border-t border-brand-50">
+              <button type="button" data-edit="${esc(item.id)}" class="flex-1 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100 cursor-pointer">Edit</button>
+              <a href="${esc(publicPrefix)}/${esc(item.slug)}" target="_blank" class="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100">Lihat</a>
+              <button type="button" data-delete="${esc(item.id)}" class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">Hapus</button>
+            </div>
+          </div>
+        </div>`
+      )
+      .join('');
+  }
+
+  function renderInfoCards() {
+    infoCardsContainer.innerHTML = infoCards
+      .map(
+        (c, idx) => `
+        <div class="grid gap-2 sm:grid-cols-12 rounded-xl bg-white p-3 ring-1 ring-brand-100">
+          <input placeholder="Ikon (mis. book)" value="${esc(c.icon || 'star')}" data-ic-icon="${idx}" class="admin-input sm:col-span-3 text-xs" />
+          <input placeholder="Judul Kartu" value="${esc(c.title || '')}" data-ic-title="${idx}" class="admin-input sm:col-span-7 text-xs" />
+          <button type="button" data-ic-remove="${idx}" class="sm:col-span-2 rounded-lg bg-rose-50 px-2 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">Hapus</button>
+          <textarea rows="2" placeholder="Isi penjelasan kartu" data-ic-body="${idx}" class="admin-input sm:col-span-12 text-xs">${esc(c.body || '')}</textarea>
+        </div>`
+      )
+      .join('');
+  }
+
+  function renderGallery() {
+    galleryContainer.innerHTML = gallery
+      .map(
+        (g, idx) => `
+        <div class="flex items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-amber-200/70">
+          <img src="${esc(g.url || '/images/hero-kb-al-halal.webp')}" alt="" class="h-12 w-16 rounded-lg object-cover bg-brand-50 shrink-0" />
+          <div class="flex-1 grid gap-1.5 sm:grid-cols-2">
+            <input placeholder="URL foto" value="${esc(g.url || '')}" data-gal-url="${idx}" class="admin-input text-xs py-1.5" />
+            <input placeholder="Keterangan / caption" value="${esc(g.caption || '')}" data-gal-caption="${idx}" class="admin-input text-xs py-1.5" />
+          </div>
+          <button type="button" data-gal-remove="${idx}" class="rounded-lg bg-rose-50 px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">&times;</button>
+        </div>`
+      )
+      .join('');
+  }
+
+  function openModal(item = null) {
+    slugEditedManually = Boolean(item);
+    document.getElementById('modalTitle').textContent = item ? `Edit ${labelSingular}` : `Tambah ${labelSingular}`;
+    document.getElementById('itemId').value = item?.id || '';
+    document.getElementById('title').value = item?.title || '';
+    document.getElementById('slug').value = item?.slug || '';
+    document.getElementById('subtitle').value = item?.subtitle || '';
+    document.getElementById('short_description').value = item?.short_description || '';
+    document.getElementById('full_description').value = item?.full_description || '';
+    document.getElementById('icon').value = item?.icon || 'sparkles';
+    document.getElementById('sort_order').value = item?.sort_order ?? items.length + 1;
+    document.getElementById('is_active').checked = item ? Boolean(item.is_active) : true;
+    document.getElementById('cover_image_url').value = item?.cover_image_url || '';
+    coverPreview.src = item?.cover_image_url || '/images/hero-kb-al-halal.webp';
+    document.getElementById('highlights_title').value = item?.highlights_title || defaultHighlightsTitle;
+    document.getElementById('highlights').value = Array.isArray(item?.highlights) ? item.highlights.join('\n') : '';
+    infoCards = Array.isArray(item?.info_cards) ? item.info_cards.map((x) => ({ ...x })) : [];
+    gallery = Array.isArray(item?.gallery) ? item.gallery.map((x) => ({ ...x })) : [];
+    renderInfoCards();
+    renderGallery();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeModal() {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+  document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal));
+
+  document.getElementById('title').addEventListener('input', (e) => {
+    if (!slugEditedManually) {
+      document.getElementById('slug').value = window.slugify(e.target.value);
+    }
+  });
+  document.getElementById('slug').addEventListener('input', () => {
+    slugEditedManually = true;
+  });
+
+  document.getElementById('cover_image_url').addEventListener('input', (e) => {
+    coverPreview.src = e.target.value || '/images/hero-kb-al-halal.webp';
+  });
+
+  document.getElementById('coverFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      window.showToast('Mengunggah foto sampul...', 'info');
+      const url = await window.uploadMedia(file, table);
+      document.getElementById('cover_image_url').value = url;
+      coverPreview.src = url;
+      window.showToast('Foto sampul berhasil diunggah!');
+    } catch (err) {
+      window.showToast(err.message, 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  document.getElementById('addInfoCardBtn').addEventListener('click', () => {
+    infoCards.push({ icon: 'star', title: '', body: '' });
+    renderInfoCards();
+  });
+
+  infoCardsContainer.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.icIcon !== undefined) infoCards[Number(t.dataset.icIcon)].icon = t.value;
+    if (t.dataset.icTitle !== undefined) infoCards[Number(t.dataset.icTitle)].title = t.value;
+    if (t.dataset.icBody !== undefined) infoCards[Number(t.dataset.icBody)].body = t.value;
+  });
+
+  infoCardsContainer.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ic-remove]');
+    if (!btn) return;
+    infoCards.splice(Number(btn.dataset.icRemove), 1);
+    renderInfoCards();
+  });
+
+  document.getElementById('addGalleryRowBtn').addEventListener('click', () => {
+    gallery.push({ url: '', caption: '' });
+    renderGallery();
+  });
+
+  document.getElementById('galleryUploadFile').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    try {
+      window.showToast(`Mengunggah ${files.length} foto...`, 'info');
+      for (const file of files) {
+        const url = await window.uploadMedia(file, `${table}-gallery`);
+        gallery.push({ url, caption: document.getElementById('title').value.trim() || '' });
+      }
+      renderGallery();
+      window.showToast('Semua foto berhasil diunggah!');
+    } catch (err) {
+      window.showToast(err.message, 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  galleryContainer.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.galUrl !== undefined) gallery[Number(t.dataset.galUrl)].url = t.value;
+    if (t.dataset.galCaption !== undefined) gallery[Number(t.dataset.galCaption)].caption = t.value;
+  });
+
+  galleryContainer.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-gal-remove]');
+    if (!btn) return;
+    gallery.splice(Number(btn.dataset.galRemove), 1);
+    renderGallery();
+  });
+
+  listEl.addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-edit]');
+    if (editBtn) {
+      const item = items.find((x) => x.id === editBtn.dataset.edit);
+      if (item) openModal(item);
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete]');
+    if (delBtn) {
+      if (!confirm(`Hapus ${labelSingular.toLowerCase()} ini?`)) return;
+      const id = delBtn.dataset.delete;
+      const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) return window.showToast(data.error || 'Gagal menghapus.', 'error');
+      items = items.filter((x) => x.id !== id);
+      renderList();
+      window.showToast(`${labelSingular} dihapus.`);
+    }
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    const id = document.getElementById('itemId').value;
+
+    const payload = {
+      ...(id ? { id } : {}),
+      title: document.getElementById('title').value.trim(),
+      slug: window.slugify(document.getElementById('slug').value.trim()),
+      subtitle: document.getElementById('subtitle').value.trim(),
+      short_description: document.getElementById('short_description').value.trim(),
+      full_description: document.getElementById('full_description').value.trim(),
+      icon: document.getElementById('icon').value,
+      cover_image_url: document.getElementById('cover_image_url').value.trim(),
+      sort_order: Number(document.getElementById('sort_order').value || 0),
+      is_active: document.getElementById('is_active').checked,
+      highlights_title: document.getElementById('highlights_title').value.trim() || defaultHighlightsTitle,
+      highlights: document
+        .getElementById('highlights')
+        .value.split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      info_cards: infoCards.filter((c) => (c.title || '').trim() && (c.body || '').trim()),
+      gallery: gallery.filter((g) => (g.url || '').trim()),
+    };
+
+    try {
+      const res = await fetch(API_URL, {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menyimpan.');
+      if (id) items = items.map((x) => (x.id === id ? data.data : x));
+      else items.push(data.data);
+      renderList();
+      closeModal();
+      window.showToast(`${labelSingular} berhasil disimpan!`);
+    } catch (err) {
+      window.showToast(err.message, 'error');
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  renderList();
+</script>

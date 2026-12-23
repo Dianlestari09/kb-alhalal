@@ -1,0 +1,168 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { buildWhatsappUrl, getPublicSiteData } from '../lib/data';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+
+const { settings } = await getPublicSiteData();
+const waUrl = buildWhatsappUrl(settings.whatsapp_number, settings.whatsapp_message);
+const siteOrigin = (Astro.site?.toString() || import.meta.env.PUBLIC_SITE_URL || Astro.url.origin).replace(/\/$/, '');
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Kontak & Lokasi', item: `${siteOrigin}/kontak` },
+  ],
+};
+---
+
+<BaseLayout
+  settings={settings}
+  title={`Kontak & Lokasi - ${settings.site_name}`}
+  description={`Alamat, jam operasional, peta Google Maps, nomor WhatsApp, dan email resmi ${settings.site_name} di Bumiayu, Kedungkandang, Malang.`}
+  canonicalPath="/kontak"
+  structuredData={structuredData}
+>
+  <PageHero
+    title={`Hubungi ${settings.site_name}`}
+    description="Silakan hubungi kami untuk informasi pendaftaran peserta didik baru, jadwal kunjungan orang tua, atau pertanyaan seputar program belajar."
+    badge="Lokasi & Kontak"
+    icon="map-pin"
+    breadcrumbs={[{ label: 'Kontak' }]}
+  />
+
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-14 space-y-10">
+    <!-- Quick Contact Cards -->
+    <div class="grid gap-5 md:grid-cols-3">
+      {settings.whatsapp_number && (
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group rounded-3xl bg-white p-6 shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:shadow-lg"
+        >
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <Icon name="whatsapp" class="w-6 h-6" />
+          </div>
+          <h2 class="font-display text-lg font-bold text-brand-900">WhatsApp</h2>
+          <p class="mt-1 text-sm font-semibold text-emerald-700">
+            +{settings.whatsapp_number.replace(/\D/g, '')}
+          </p>
+          <p class="mt-2 text-xs text-muted group-hover:text-brand-700">Klik untuk memulai chat &rarr;</p>
+        </a>
+      )}
+
+      {settings.email && (
+        <a
+          href={`mailto:${settings.email}`}
+          class="group rounded-3xl bg-white p-6 shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:shadow-lg"
+        >
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
+            <Icon name="mail" class="w-6 h-6" />
+          </div>
+          <h2 class="font-display text-lg font-bold text-brand-900">Email Resmi</h2>
+          <p class="mt-1 text-sm font-semibold text-brand-700 break-all">{settings.email}</p>
+          <p class="mt-2 text-xs text-muted group-hover:text-brand-700">Kirim pesan email &rarr;</p>
+        </a>
+      )}
+
+      <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-brand-100">
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+          <Icon name="map-pin" class="w-6 h-6" />
+        </div>
+        <h2 class="font-display text-lg font-bold text-brand-900">Alamat Sekolah</h2>
+        <p class="mt-1 text-sm leading-relaxed text-muted">{settings.address}</p>
+      </div>
+    </div>
+
+    <!-- Map + Operating Hours -->
+    <div class="overflow-hidden rounded-[2rem] bg-white shadow-xl shadow-brand-900/8 ring-1 ring-brand-100">
+      <div class="grid lg:grid-cols-12">
+        <div class="lg:col-span-5 bg-brand-900 p-8 sm:p-10 text-white bg-pattern-islamic flex flex-col justify-between gap-8">
+          <div class="space-y-5">
+            <div>
+              <h2 class="flex items-center gap-2 font-display text-xl font-bold text-amber-300 mb-3">
+                <Icon name="clock" class="w-5 h-5" />
+                Jam Operasional
+              </h2>
+              <ul class="space-y-2 text-sm text-brand-50/90">
+                {settings.operating_hours.map((row) => (
+                  <li class="flex justify-between gap-4 border-b border-white/10 pb-2 last:border-b-0">
+                    <span class="font-semibold">{row.day}</span>
+                    <span>{row.time}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="font-display text-base font-bold text-amber-300 mb-2">Media Sosial</h3>
+              <div class="flex flex-wrap gap-2.5">
+                {settings.instagram_url && (
+                  <a
+                    href={settings.instagram_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 hover:text-brand-900 transition"
+                  >
+                    <Icon name="instagram" class="w-4 h-4" />
+                    Instagram
+                  </a>
+                )}
+                {settings.youtube_url && (
+                  <a
+                    href={settings.youtube_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 hover:text-brand-900 transition"
+                  >
+                    <Icon name="youtube" class="w-4 h-4" />
+                    YouTube
+                  </a>
+                )}
+                {settings.tiktok_url && (
+                  <a
+                    href={settings.tiktok_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500 hover:text-brand-900 transition"
+                  >
+                    <Icon name="tiktok" class="w-4 h-4" />
+                    TikTok
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {settings.maps_link_url && (
+            <a
+              href={settings.maps_link_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 rounded-full bg-amber-500 px-5 py-3 text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
+            >
+              Buka Petunjuk Arah di Google Maps
+              <Icon name="external-link" class="w-4 h-4" />
+            </a>
+          )}
+        </div>
+
+        <div class="lg:col-span-7 min-h-[380px] bg-brand-50">
+          <iframe
+            title={`Peta Lokasi ${settings.site_name}`}
+            src={settings.maps_embed_url}
+            class="h-full w-full min-h-[380px] border-0"
+            loading="lazy"
+            allowfullscreen
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

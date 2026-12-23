@@ -1,0 +1,118 @@
+---
+import type { SiteSettings } from '../lib/types';
+import { buildWhatsappUrl } from '../lib/data';
+import Icon from './Icon.astro';
+
+interface Props {
+  settings: SiteSettings;
+}
+
+const { settings } = Astro.props;
+const waUrl = buildWhatsappUrl(settings.whatsapp_number, settings.whatsapp_message);
+---
+
+<footer class="bg-brand-900 text-brand-50 mt-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14">
+    <div class="grid gap-10 md:grid-cols-12">
+      <div class="md:col-span-5">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-brand-900">
+            <Icon name="book-open" class="w-6 h-6" />
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-bold text-white">{settings.site_name}</h3>
+            <p class="text-xs text-brand-200">{settings.hero_badge}</p>
+          </div>
+        </div>
+        <p class="text-sm leading-relaxed text-brand-100/85 max-w-sm">
+          {settings.footer_description || settings.tagline}
+        </p>
+
+        <div class="mt-5 flex items-center gap-2.5">
+          {settings.instagram_url && (
+            <a
+              href={settings.instagram_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram KB Al Halal"
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-amber-500 hover:text-brand-900"
+            >
+              <Icon name="instagram" class="w-4.5 h-4.5" />
+            </a>
+          )}
+          {settings.youtube_url && (
+            <a
+              href={settings.youtube_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YouTube KB Al Halal"
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-amber-500 hover:text-brand-900"
+            >
+              <Icon name="youtube" class="w-4.5 h-4.5" />
+            </a>
+          )}
+          {settings.tiktok_url && (
+            <a
+              href={settings.tiktok_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok KB Al Halal"
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-amber-500 hover:text-brand-900"
+            >
+              <Icon name="tiktok" class="w-4.5 h-4.5" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div class="md:col-span-3">
+        <h4 class="font-display text-base font-semibold text-white mb-4">Tautan Cepat</h4>
+        <ul class="space-y-2.5 text-sm text-brand-100/85">
+          <li><a href="/tentang" class="hover:text-amber-300 transition">Tentang Kami &amp; Guru</a></li>
+          <li><a href="/program" class="hover:text-amber-300 transition">Program Pendidikan</a></li>
+          <li><a href="/kegiatan" class="hover:text-amber-300 transition">Kegiatan Sekolah</a></li>
+          <li><a href="/fasilitas" class="hover:text-amber-300 transition">Fasilitas</a></li>
+          <li><a href="/pengumuman" class="hover:text-amber-300 transition">Pengumuman</a></li>
+          <li><a href="/galeri" class="hover:text-amber-300 transition">Galeri Foto</a></li>
+          <li><a href="/kontak" class="hover:text-amber-300 transition">Kontak &amp; Lokasi</a></li>
+        </ul>
+      </div>
+
+      <div class="md:col-span-4">
+        <h4 class="font-display text-base font-semibold text-white mb-4">Kontak &amp; Alamat</h4>
+        <ul class="space-y-3 text-sm text-brand-100/85">
+          {settings.address && (
+            <li class="flex items-start gap-2.5">
+              <Icon name="map-pin" class="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+              <span>{settings.address}</span>
+            </li>
+          )}
+          {settings.whatsapp_number && (
+            <li class="flex items-center gap-2.5">
+              <Icon name="phone" class="w-4 h-4 shrink-0 text-amber-400" />
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 transition">
+                +{settings.whatsapp_number.replace(/\D/g, '')}
+              </a>
+            </li>
+          )}
+          {settings.email && (
+            <li class="flex items-center gap-2.5">
+              <Icon name="mail" class="w-4 h-4 shrink-0 text-amber-400" />
+              <a href={`mailto:${settings.email}`} class="hover:text-amber-300 transition">
+                {settings.email}
+              </a>
+            </li>
+          )}
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-brand-200/80">
+      <p>{settings.footer_copyright}</p>
+      <a href="/admin" class="inline-flex items-center gap-1.5 text-brand-200/60 hover:text-amber-300 transition">
+        <Icon name="lock" class="w-3.5 h-3.5" />
+        Panel Admin
+      </a>
+    </div>
+  </div>
+</footer>

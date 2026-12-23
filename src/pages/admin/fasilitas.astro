@@ -1,0 +1,22 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import DetailCollectionManager from '../../components/admin/DetailCollectionManager.astro';
+import type { FacilityItem } from '../../lib/types';
+
+const { data } = await Astro.locals.supabase!
+  .from('facilities')
+  .select('*')
+  .order('sort_order', { ascending: true })
+  .order('created_at', { ascending: true });
+---
+
+<AdminLayout title="Fasilitas Sekolah" activeMenu="fasilitas">
+  <DetailCollectionManager
+    table="facilities"
+    labelSingular="Fasilitas"
+    labelPlural="Fasilitas Sekolah"
+    publicPrefix="/fasilitas"
+    defaultHighlightsTitle="Keunggulan Fasilitas"
+    initialItems={(data || []) as FacilityItem[]}
+  />
+</AdminLayout>

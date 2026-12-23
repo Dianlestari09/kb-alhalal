@@ -1,0 +1,207 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { buildWhatsappUrl, formatIndonesianDate, getAnnouncementBySlug } from '../../lib/data';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+
+const slug = Astro.params.slug || '';
+const { settings, item, allItems } = await getAnnouncementBySlug(slug);
+
+if (!item) {
+  Astro.response.status = 404;
+}
+
+const others = allItems.filter((a) => a.slug !== slug).slice(0, 3);
+const paragraphs = (item?.content || '')
+  .split(/\n{2,}/)
+  .map((p) => p.trim())
+  .filter(Boolean);
+
+const waUrl = buildWhatsappUrl(
+  settings.whatsapp_number,
+  item ? `Halo ${settings.site_name}, saya ingin bertanya mengenai pengumuman: "${item.title}".` : settings.whatsapp_message
+);
+
+const siteOrigin = (Astro.site?.toString() || import.meta.env.PUBLIC_SITE_URL || Astro.url.origin).replace(/\/$/, '');
+
+const structuredData = item
+  ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${siteOrigin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Pengumuman', item: `${siteOrigin}/pengumuman` },
+          { '@type': 'ListItem', position: 3, name: item.title, item: `${siteOrigin}/pengumuman/${item.slug}` },
+        ],
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'NewsArticle',
+        headline: item.title,
+        description: item.summary,
+        datePublished: item.published_at,
+        dateModified: (item.updated_at || item.published_at).slice(0, 10),
+        image: item.image_url
+          ? item.image_url.startsWith('http')
+            ? item.image_url
+            : `${siteOrigin}${item.image_url.startsWith('/') ? '' : '/'}${item.image_url}`
+          : undefined,
+        publisher: {
+          '@type': 'Organization',
+          name: settings.site_name,
+        },
+      },
+    ]
+  : undefined;
+---
+
+{item ? (
+  <BaseLayout
+    settings={settings}
+    title={`${item.title} - Pengumuman ${settings.site_name}`}
+    description={item.summary || item.content.slice(0, 155)}
+    ogImage={item.image_url || settings.og_image_url}
+    canonicalPath={`/pengumuman/${item.slug}`}
+    structuredData={structuredData}
+  >
+    <section class="relative overflow-hidden bg-brand-900 text-white py-12 sm:py-16">
+      <div class="absolute inset-0 bg-pattern-islamic opacity-80"></div>
+      <div class="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-brand-200">
+          <a href="/" class="hover:text-white transition">Beranda</a>
+          <Icon name="chevron-right" class="w-4 h-4 opacity-60" />
+          <a href="/pengumuman" class="hover:text-white transition">Pengumuman</a>
+          <Icon name="chevron-right" class="w-4 h-4 opacity-60" />
+          <span class="text-amber-300 font-semibold truncate max-w-xs">{item.title}</span>
+        </nav>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs mb-4">
+          <span class="rounded-full bg-amber-500 px-3 py-1 font-bold uppercase tracking-wider text-brand-900">
+            {item.category}
+          </span>
+          {item.is_pinned && (
+            <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 font-semibold text-amber-200">
+              <Icon name="pin" class="w-3.5 h-3.5" />
+              Disematkan
+            </span>
+          )}
+          <span class="inline-flex items-center gap-1.5 text-brand-100">
+            <Icon name="calendar" class="w-3.5 h-3.5" />
+            <time datetime={item.published_at}>{formatIndonesianDate(item.published_at)}</time>
+          </span>
+          {item.expires_at && (
+            <span class="text-brand-200/90">
+              • Berlaku s/d {formatIndonesianDate(item.expires_at)}
+            </span>
+          )}
+        </div>
+
+        <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
+          {item.title}
+        </h1>
+        {item.summary && (
+          <p class="mt-4 text-base sm:text-lg text-brand-100/90 leading-relaxed">
+            {item.summary}
+          </p>
+        )}
+      </div>
+    </section>
+
+    <article class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-10 space-y-10">
+      {item.image_url && (
+        <div class="overflow-hidden rounded-3xl shadow-lg ring-1 ring-brand-100 bg-brand-50">
+          <img
+            src={item.image_url}
+            alt={item.title}
+            width="1200"
+            height="675"
+            class="w-full max-h-[480px] object-cover"
+          />
+        </div>
+      )}
+
+      <div class="rounded-3xl bg-white p-6 sm:p-10 shadow-sm ring-1 ring-brand-100 space-y-4 text-base leading-relaxed text-ink/90">
+        {paragraphs.length > 0 ? (
+          paragraphs.map((para) => {
+            const lines = para.split('\n').map((l) => l.trim()).filter(Boolean);
+            const isList = lines.length > 0 && lines.every((l) => l.startsWith('- '));
+            return isList ? (
+              <ul class="space-y-2 pl-1">
+                {lines.map((line) => (
+                  <li class="flex items-start gap-2.5">
+                    <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                      <Icon name="check" class="w-3 h-3" />
+                    </span>
+                    <span>{line.slice(2)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="whitespace-pre-line">{para}</p>
+            );
+          })
+        ) : (
+          <p>{item.summary}</p>
+        )}
+
+        {settings.whatsapp_number && (
+          <div class="mt-8 pt-6 border-t border-brand-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p class="text-sm font-semibold text-muted">
+              Ada pertanyaan terkait pengumuman ini?
+            </p>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700"
+            >
+              <Icon name="whatsapp" class="w-4 h-4" />
+              Tanyakan via WhatsApp
+            </a>
+          </div>
+        )}
+      </div>
+
+      {others.length > 0 && (
+        <div class="pt-4 border-t border-brand-100">
+          <div class="flex items-center justify-between gap-4 mb-6">
+            <h2 class="font-display text-2xl font-bold text-brand-900">Pengumuman Lainnya</h2>
+            <a href="/pengumuman" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
+              <Icon name="arrow-left" class="w-4 h-4" />
+              Semua Pengumuman
+            </a>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-3">
+            {others.map((other) => (
+              <a
+                href={`/pengumuman/${other.slug}`}
+                class="group rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600">
+                  {other.category}
+                </span>
+                <h3 class="mt-1 font-display text-base font-bold text-brand-900 group-hover:text-brand-600 line-clamp-2">
+                  {other.title}
+                </h3>
+                <p class="mt-2 text-xs text-muted">{formatIndonesianDate(other.published_at)}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </article>
+  </BaseLayout>
+) : (
+  <BaseLayout settings={settings} title={`Pengumuman tidak ditemukan - ${settings.site_name}`} noindex>
+    <div class="mx-auto max-w-xl px-4 py-28 text-center space-y-5">
+      <h1 class="font-display text-4xl font-bold text-brand-900">Pengumuman tidak ditemukan</h1>
+      <p class="text-muted">Pengumuman yang Anda cari tidak tersedia, sudah berakhir, atau telah dihapus.</p>
+      <a href="/pengumuman" class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-bold text-white">
+        <Icon name="arrow-left" class="w-4 h-4" />
+        Kembali ke Daftar Pengumuman
+      </a>
+    </div>
+  </BaseLayout>
+)}

@@ -1,0 +1,326 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import type { AnnouncementItem } from '../../lib/types';
+
+const { data, error } = await Astro.locals.supabase!
+  .from('announcements')
+  .select('*')
+  .order('is_pinned', { ascending: false })
+  .order('published_at', { ascending: false })
+  .order('sort_order', { ascending: true });
+
+const items = (data || []) as AnnouncementItem[];
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<AdminLayout title="Pengumuman Sekolah" activeMenu="pengumuman">
+  <div class="space-y-6">
+    {error && (
+      <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <strong class="font-bold">Tabel <code>public.announcements</code> belum ditemukan di Supabase.</strong>
+        Jalankan ulang bagian pengumuman dari <code>supabase/schema.sql</code> dan <code>supabase/seed.sql</code> di SQL Editor Supabase Anda.
+      </div>
+    )}
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-muted">
+        Kelola pengumuman PPDB, jadwal, libur, atau agenda. Pengumuman yang <strong>disematkan</strong> tampil sebagai banner penting di atas halaman beranda.
+      </p>
+      <button
+        type="button"
+        id="addBtn"
+        class="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-700 cursor-pointer"
+      >
+        + Buat Pengumuman
+      </button>
+    </div>
+
+    <div id="itemsList" class="grid gap-4 md:grid-cols-2"></div>
+  </div>
+
+  <!-- Modal Editor -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-5 border-b border-brand-50 pb-3">
+        <h2 id="modalTitle" class="font-display text-xl font-bold text-brand-900">Buat Pengumuman</h2>
+        <button type="button" data-close-modal class="text-muted hover:text-ink font-bold text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="editorForm" class="space-y-4">
+        <input type="hidden" id="itemId" />
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label class="admin-label" for="title">Judul Pengumuman</label>
+            <input id="title" required class="admin-input" placeholder="Contoh: Pengumuman Libur Awal Ramadhan" />
+          </div>
+
+          <div>
+            <label class="admin-label" for="slug">Slug URL (otomatis)</label>
+            <input id="slug" required class="admin-input font-mono text-xs" placeholder="libur-awal-ramadhan" />
+          </div>
+
+          <div>
+            <label class="admin-label" for="category">Kategori</label>
+            <input id="category" required class="admin-input" list="annCategories" placeholder="Umum" />
+            <datalist id="annCategories">
+              <option value="Umum"></option>
+              <option value="PPDB"></option>
+              <option value="Akademik"></option>
+              <option value="Kegiatan"></option>
+              <option value="Libur"></option>
+              <option value="Penting"></option>
+            </datalist>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="admin-label" for="summary">Ringkasan Singkat (untuk kartu &amp; SEO)</label>
+            <textarea id="summary" rows="2" class="admin-input" placeholder="Ringkasan 1-2 kalimat yang tampil di beranda dan Google"></textarea>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="admin-label" for="content">Isi Lengkap Pengumuman</label>
+            <textarea id="content" rows="7" class="admin-input" placeholder="Tulis isi lengkap pengumuman. Gunakan baris kosong untuk paragraf baru, atau awali baris dengan '- ' untuk membuat daftar poin."></textarea>
+          </div>
+
+          <div>
+            <label class="admin-label" for="published_at">Tanggal Tayang</label>
+            <input id="published_at" type="date" required class="admin-input" value={today} />
+          </div>
+
+          <div>
+            <label class="admin-label" for="expires_at">Berlaku Sampai (opsional)</label>
+            <input id="expires_at" type="date" class="admin-input" />
+            <p class="mt-1 text-[11px] text-muted">Kosongkan jika tampil tanpa batas waktu.</p>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="admin-label" for="image_url">Banner / Foto (opsional)</label>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <img id="imgPreview" src="/images/hero-kb-al-halal.webp" alt="Preview" class="h-16 w-28 rounded-xl object-cover ring-1 ring-brand-100 bg-brand-50 shrink-0" />
+              <div class="flex-1 w-full space-y-1.5">
+                <input id="image_url" class="admin-input" placeholder="Kosongkan jika tanpa gambar, atau upload" />
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex cursor-pointer items-center rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-100">
+                    Upload Foto
+                    <input id="imageFile" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <button type="button" id="clearImgBtn" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Hapus Gambar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="admin-label" for="sort_order">Prioritas / Urutan</label>
+            <input id="sort_order" type="number" min="0" class="admin-input" value="0" />
+          </div>
+
+          <div class="space-y-2 pt-5">
+            <label class="flex items-center gap-2 text-sm font-medium text-ink">
+              <input id="is_pinned" type="checkbox" class="h-4 w-4 accent-amber-500" />
+              Sematkan (banner atas beranda)
+            </label>
+            <label class="flex items-center gap-2 text-sm font-medium text-ink">
+              <input id="is_active" type="checkbox" class="h-4 w-4 accent-brand-600" checked />
+              Aktif / Terbitkan
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-brand-50 sticky bottom-0 bg-white pb-1">
+          <button type="button" data-close-modal class="rounded-xl px-4 py-2.5 text-sm font-semibold text-muted hover:bg-brand-50 cursor-pointer">Batal</button>
+          <button type="submit" id="saveBtn" class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-700 cursor-pointer">Simpan Pengumuman</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ initialItems: items, defaultDate: today }}>
+    const API_URL = '/api/admin/items/announcements';
+    let items = Array.isArray(initialItems) ? [...initialItems] : [];
+    let slugEditedManually = false;
+
+    const listEl = document.getElementById('itemsList');
+    const modal = document.getElementById('editorModal');
+    const form = document.getElementById('editorForm');
+    const imgPreview = document.getElementById('imgPreview');
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function sortItems() {
+      items.sort((a, b) => {
+        if (Boolean(a.is_pinned) !== Boolean(b.is_pinned)) return a.is_pinned ? -1 : 1;
+        if ((a.published_at || '') !== (b.published_at || '')) {
+          return String(b.published_at || '').localeCompare(String(a.published_at || ''));
+        }
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      });
+    }
+
+    function render() {
+      if (!items.length) {
+        listEl.innerHTML = `<div class="md:col-span-2 rounded-2xl bg-white p-10 text-center text-muted ring-1 ring-brand-100">Belum ada pengumuman. Klik tombol "Buat Pengumuman".</div>`;
+        return;
+      }
+      sortItems();
+      listEl.innerHTML = items
+        .map((item) => {
+          const isExpired = item.expires_at && item.expires_at < defaultDate;
+          return `
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ${item.is_pinned ? 'ring-amber-300' : 'ring-brand-100'} flex flex-col justify-between gap-4">
+            <div class="flex gap-4">
+              ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(item.title)}" class="h-20 w-24 rounded-xl object-cover shrink-0 bg-brand-50 ring-1 ring-brand-100" />` : ''}
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                  <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.is_active && !isExpired ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${!item.is_active ? 'Draft' : isExpired ? 'Berakhir' : 'Tayang'}</span>
+                  <span class="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">${esc(item.category)}</span>
+                  ${item.is_pinned ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700">Disematkan</span>' : ''}
+                </div>
+                <h3 class="font-display text-lg font-bold text-brand-900 leading-snug">${esc(item.title)}</h3>
+                <p class="mt-1 text-xs text-muted line-clamp-2">${esc(item.summary)}</p>
+                <p class="mt-2 text-[11px] font-semibold text-muted">
+                  Tayang: ${esc(item.published_at || '-')}
+                  ${item.expires_at ? ` • s/d ${esc(item.expires_at)}` : ''}
+                </p>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-3 border-t border-brand-50">
+              <button type="button" data-edit="${esc(item.id)}" class="flex-1 rounded-xl bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100 cursor-pointer">Edit</button>
+              <a href="/pengumuman/${esc(item.slug)}" target="_blank" class="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100">Lihat</a>
+              <button type="button" data-delete="${esc(item.id)}" class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 cursor-pointer">Hapus</button>
+            </div>
+          </div>`;
+        })
+        .join('');
+    }
+
+    function openModal(item = null) {
+      slugEditedManually = Boolean(item);
+      document.getElementById('modalTitle').textContent = item ? 'Edit Pengumuman' : 'Buat Pengumuman';
+      document.getElementById('itemId').value = item?.id || '';
+      document.getElementById('title').value = item?.title || '';
+      document.getElementById('slug').value = item?.slug || '';
+      document.getElementById('category').value = item?.category || 'Umum';
+      document.getElementById('summary').value = item?.summary || '';
+      document.getElementById('content').value = item?.content || '';
+      document.getElementById('published_at').value = item?.published_at ? String(item.published_at).slice(0, 10) : defaultDate;
+      document.getElementById('expires_at').value = item?.expires_at ? String(item.expires_at).slice(0, 10) : '';
+      document.getElementById('image_url').value = item?.image_url || '';
+      imgPreview.src = item?.image_url || '/images/hero-kb-al-halal.webp';
+      document.getElementById('sort_order').value = item?.sort_order ?? items.length + 1;
+      document.getElementById('is_pinned').checked = Boolean(item?.is_pinned);
+      document.getElementById('is_active').checked = item ? Boolean(item.is_active) : true;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+    document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal));
+
+    document.getElementById('title').addEventListener('input', (e) => {
+      if (!slugEditedManually) {
+        document.getElementById('slug').value = window.slugify(e.target.value);
+      }
+    });
+    document.getElementById('slug').addEventListener('input', () => {
+      slugEditedManually = true;
+    });
+
+    document.getElementById('image_url').addEventListener('input', (e) => {
+      imgPreview.src = e.target.value || '/images/hero-kb-al-halal.webp';
+    });
+
+    document.getElementById('clearImgBtn').addEventListener('click', () => {
+      document.getElementById('image_url').value = '';
+      imgPreview.src = '/images/hero-kb-al-halal.webp';
+    });
+
+    document.getElementById('imageFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        window.showToast('Mengunggah foto...', 'info');
+        const url = await window.uploadMedia(file, 'announcements');
+        document.getElementById('image_url').value = url;
+        imgPreview.src = url;
+        window.showToast('Foto berhasil diunggah!');
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    listEl.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        const item = items.find((x) => x.id === editBtn.dataset.edit);
+        if (item) openModal(item);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete]');
+      if (delBtn) {
+        if (!confirm('Hapus pengumuman ini?')) return;
+        const id = delBtn.dataset.delete;
+        const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) return window.showToast(data.error || 'Gagal menghapus.', 'error');
+        items = items.filter((x) => x.id !== id);
+        render();
+        window.showToast('Pengumuman dihapus.');
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      const id = document.getElementById('itemId').value;
+      const expiresVal = document.getElementById('expires_at').value.trim();
+
+      const payload = {
+        ...(id ? { id } : {}),
+        title: document.getElementById('title').value.trim(),
+        slug: window.slugify(document.getElementById('slug').value.trim()),
+        category: document.getElementById('category').value.trim() || 'Umum',
+        summary: document.getElementById('summary').value.trim(),
+        content: document.getElementById('content').value.trim(),
+        published_at: document.getElementById('published_at').value || defaultDate,
+        expires_at: expiresVal || null,
+        image_url: document.getElementById('image_url').value.trim(),
+        sort_order: Number(document.getElementById('sort_order').value || 0),
+        is_pinned: document.getElementById('is_pinned').checked,
+        is_active: document.getElementById('is_active').checked,
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan.');
+        if (id) items = items.map((x) => (x.id === id ? data.data : x));
+        else items.push(data.data);
+        render();
+        closeModal();
+        window.showToast('Pengumuman berhasil disimpan!');
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    render();
+  </script>
+</AdminLayout>

@@ -1,0 +1,525 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { buildWhatsappUrl, formatIndonesianDate, getPublicSiteData } from '../lib/data';
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+
+const { settings, team, programs, activities, facilities, gallery, announcements } =
+  await getPublicSiteData();
+
+const waUrl = buildWhatsappUrl(settings.whatsapp_number, settings.whatsapp_message);
+const pinnedAnnouncement = announcements.find((a) => a.is_pinned) || null;
+const latestAnnouncements = announcements.slice(0, 3);
+const featuredPrograms = programs.slice(0, 3);
+const featuredActivities = activities.slice(0, 3);
+const featuredFacilities = facilities.slice(0, 3);
+const featuredGallery = gallery.filter((g) => g.is_featured).slice(0, 4);
+const previewGallery = featuredGallery.length >= 4 ? featuredGallery : gallery.slice(0, 4);
+
+const firstHours = settings.operating_hours[0]?.time || '08.00 - 11.00 WIB';
+const daysRange =
+  settings.operating_hours.length > 1
+    ? `${settings.operating_hours[0].day} – ${settings.operating_hours[settings.operating_hours.length - 1].day}`
+    : settings.operating_hours[0]?.day || 'Senin – Kamis';
+---
+
+<BaseLayout settings={settings}>
+  <!-- Pinned Announcement Banner -->
+  {pinnedAnnouncement && (
+    <div class="bg-amber-100 border-b border-amber-200/80 text-brand-900">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-2.5 text-xs sm:text-sm">
+        <a
+          href={`/pengumuman/${pinnedAnnouncement.slug}`}
+          class="flex items-center gap-2 min-w-0 group"
+        >
+          <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-900">
+            <Icon name="megaphone" class="w-3 h-3" />
+            Penting
+          </span>
+          <span class="truncate font-semibold group-hover:text-brand-700 group-hover:underline">
+            {pinnedAnnouncement.title}
+          </span>
+        </a>
+        <a
+          href="/pengumuman"
+          class="hidden sm:inline-flex shrink-0 items-center gap-1 text-xs font-bold text-brand-800 hover:text-brand-600"
+        >
+          Semua Pengumuman
+          <Icon name="arrow-right" class="w-3.5 h-3.5" />
+        </a>
+      </div>
+    </div>
+  )}
+
+  <!-- HERO SECTION -->
+  <section id="home" class="relative overflow-hidden bg-brand-900 text-white">
+    <div class="absolute inset-0 bg-pattern-islamic opacity-80"></div>
+    <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-500/25 blur-3xl"></div>
+    <div class="absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl"></div>
+
+    <div class="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+      <div class="grid items-center gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs sm:text-sm font-semibold text-amber-200 backdrop-blur-sm">
+            <Icon name="award" class="w-4 h-4 text-amber-400" />
+            <span>{settings.hero_badge}</span>
+          </div>
+
+          <h1 class="font-display text-3xl sm:text-5xl font-bold leading-[1.12] tracking-tight text-white">
+            {settings.hero_title}
+          </h1>
+
+          <p class="text-base sm:text-lg leading-relaxed text-brand-100/90 max-w-xl">
+            {settings.hero_subtitle}
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              href={settings.hero_cta_href && settings.hero_cta_href !== '#tentang' ? settings.hero_cta_href : '/tentang'}
+              class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm sm:text-base font-bold text-brand-900 shadow-lg shadow-amber-900/20 transition hover:-translate-y-0.5 hover:bg-amber-400"
+            >
+              {settings.hero_cta_label || 'Kenali Lebih Dekat'}
+              <Icon name="arrow-right" class="w-4 h-4" />
+            </a>
+            <a
+              href="/kontak"
+              class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm sm:text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+            >
+              <Icon name="map-pin" class="w-4 h-4" />
+              Info Pendaftaran &amp; Lokasi
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 relative">
+          <div class="relative mx-auto max-w-lg">
+            <div class="absolute -inset-3 rounded-[2rem] bg-gradient-to-tr from-amber-400/35 to-brand-300/25 blur-xl"></div>
+            <div class="relative overflow-hidden rounded-[2rem] border-4 border-white/20 shadow-2xl">
+              <img
+                src={settings.hero_image_url}
+                alt={`Suasana belajar di ${settings.site_name}`}
+                width="1200"
+                height="900"
+                fetchpriority="high"
+                class="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+
+            <div class="absolute -bottom-5 left-4 sm:left-6 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-ink shadow-xl ring-1 ring-black/5">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 font-display text-xl font-bold text-white">
+                {settings.accreditation_grade}
+              </div>
+              <div class="leading-tight">
+                <span class="block text-xs font-semibold uppercase tracking-wide text-amber-600">
+                  {settings.accreditation_title}
+                </span>
+                <span class="block text-sm font-bold text-brand-900">
+                  {settings.accreditation_status}
+                </span>
+              </div>
+            </div>
+
+            <img
+              src="/images/ilustrasi-anak.webp"
+              alt=""
+              aria-hidden="true"
+              width="140"
+              height="140"
+              loading="lazy"
+              class="hidden sm:block absolute -top-8 -right-6 w-24 h-24 object-contain drop-shadow-xl pointer-events-none select-none"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK HIGHLIGHTS STRIP -->
+  <section class="relative z-10 -mt-8 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 rounded-3xl bg-white p-4 sm:p-6 shadow-xl shadow-brand-900/8 ring-1 ring-brand-100">
+      <a href="/kontak" class="flex items-center gap-3 rounded-2xl bg-brand-50/70 p-3 transition hover:bg-brand-100/70">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
+          <Icon name="clock" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0 leading-tight">
+          <span class="block text-xs text-muted font-medium">Jam Belajar</span>
+          <span class="block text-sm font-bold text-brand-900 truncate">{daysRange}</span>
+          <span class="block text-[11px] text-brand-700 font-semibold">{firstHours}</span>
+        </div>
+      </a>
+
+      <a href="/tentang#akreditasi" class="flex items-center gap-3 rounded-2xl bg-amber-50 p-3 transition hover:bg-amber-100/80">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+          <Icon name="award" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0 leading-tight">
+          <span class="block text-xs text-muted font-medium">Akreditasi</span>
+          <span class="block text-sm font-bold text-brand-900">Grade {settings.accreditation_grade}</span>
+          <span class="block text-[11px] text-amber-600 font-semibold">Resmi &amp; Terdaftar</span>
+        </div>
+      </a>
+
+      <a href="/tentang#tim" class="flex items-center gap-3 rounded-2xl bg-brand-50/70 p-3 transition hover:bg-brand-100/70">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
+          <Icon name="users" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0 leading-tight">
+          <span class="block text-xs text-muted font-medium">Pendidik</span>
+          <span class="block text-sm font-bold text-brand-900">{team.length} Guru Ramah</span>
+          <span class="block text-[11px] text-brand-700 font-semibold">Penuh Kasih Sayang</span>
+        </div>
+      </a>
+
+      <a href="/program" class="flex items-center gap-3 rounded-2xl bg-amber-50 p-3 transition hover:bg-amber-100/80">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+          <Icon name="sparkles" class="w-5 h-5" />
+        </div>
+        <div class="min-w-0 leading-tight">
+          <span class="block text-xs text-muted font-medium">Program</span>
+          <span class="block text-sm font-bold text-brand-900">{programs.length} Pilar Utama</span>
+          <span class="block text-[11px] text-amber-600 font-semibold">Bermain &amp; Islami</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- RINGKASAN TENTANG & VISI -->
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24">
+    <div class="grid gap-10 lg:grid-cols-12 items-center reveal">
+      <div class="lg:col-span-7 space-y-5">
+        <span class="inline-flex items-center gap-2 rounded-full bg-brand-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-700">
+          Profil Singkat
+        </span>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-brand-900 leading-tight">
+          {settings.about_title}
+        </h2>
+        <p class="text-base sm:text-lg leading-relaxed text-muted line-clamp-4">
+          {settings.about_body}
+        </p>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a
+            href="/tentang"
+            class="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700"
+          >
+            Profil Lengkap, Visi &amp; Guru
+            <Icon name="arrow-right" class="w-4 h-4" />
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="rounded-3xl bg-brand-900 p-7 text-white shadow-lg bg-pattern-islamic space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-brand-900">
+              <Icon name="eye" class="w-5 h-5" />
+            </div>
+            <h3 class="font-display text-xl font-bold">{settings.vision_title}</h3>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed text-brand-50/95">
+            “{settings.vision_body}”
+          </p>
+          <a
+            href="/tentang#visi"
+            class="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-amber-300 hover:underline"
+          >
+            Baca Misi &amp; Akreditasi
+            <Icon name="arrow-right" class="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RINGKASAN PENGUMUMAN -->
+  {latestAnnouncements.length > 0 && (
+    <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal">
+        <div>
+          <span class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-600">
+            <Icon name="megaphone" class="w-3.5 h-3.5" />
+            Info Sekolah
+          </span>
+          <h2 class="mt-3 font-display text-3xl sm:text-4xl font-bold text-brand-900">
+            Pengumuman Terbaru
+          </h2>
+        </div>
+        <a
+          href="/pengumuman"
+          class="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-white px-5 py-2.5 text-sm font-bold text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-50"
+        >
+          Semua Pengumuman
+          <Icon name="arrow-right" class="w-4 h-4" />
+        </a>
+      </div>
+
+      <div class="grid gap-6 md:grid-cols-3">
+        {latestAnnouncements.map((item) => (
+          <a
+            href={`/pengumuman/${item.slug}`}
+            class="reveal group flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-1 hover:shadow-xl"
+          >
+            <div class="flex flex-1 flex-col p-6">
+              <div class="flex flex-wrap items-center gap-2 text-xs mb-3">
+                <span class="rounded-full bg-brand-100 px-2.5 py-0.5 font-bold text-brand-700">
+                  {item.category}
+                </span>
+                <time datetime={item.published_at} class="text-muted font-medium">
+                  {formatIndonesianDate(item.published_at)}
+                </time>
+                {item.is_pinned && (
+                  <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-700">
+                    <Icon name="pin" class="w-3 h-3" />
+                    Penting
+                  </span>
+                )}
+              </div>
+              <h3 class="font-display text-lg font-bold text-brand-900 leading-snug group-hover:text-brand-600 transition">
+                {item.title}
+              </h3>
+              <p class="mt-2 flex-1 text-sm leading-relaxed text-muted line-clamp-2">
+                {item.summary}
+              </p>
+              <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand-700">
+                Baca Selengkapnya
+                <Icon name="arrow-right" class="w-4 h-4" />
+              </span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- RINGKASAN PROGRAM -->
+  <section class="mt-24 bg-sand/70 py-18 bg-pattern-dots">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal">
+        <div class="max-w-xl">
+          <span class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-100">
+            Kurikulum
+          </span>
+          <h2 class="mt-3 font-display text-3xl sm:text-4xl font-bold text-brand-900">
+            Program Pendidikan
+          </h2>
+          <p class="mt-2 text-muted">
+            Ringkasan {featuredPrograms.length} dari {programs.length} pilar pembelajaran utama kami.
+          </p>
+        </div>
+        <a
+          href="/program"
+          class="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-brand-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-700"
+        >
+          Lihat Semua Program
+          <Icon name="arrow-right" class="w-4 h-4" />
+        </a>
+      </div>
+
+      <div class="grid gap-5 md:grid-cols-3">
+        {featuredPrograms.map((program, idx) => (
+          <article class="reveal rounded-3xl bg-white p-6 shadow-sm ring-1 ring-brand-100/80">
+            <div
+              class={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl ${
+                idx % 2 === 0 ? 'bg-brand-100 text-brand-700' : 'bg-amber-100 text-amber-600'
+              }`}
+            >
+              <Icon name={program.icon} class="w-6 h-6" />
+            </div>
+            <h3 class="font-display text-lg font-bold text-brand-900">{program.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{program.description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- RINGKASAN KEGIATAN -->
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal">
+      <div class="max-w-xl">
+        <span class="inline-flex items-center gap-2 rounded-full bg-brand-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-700">
+          Aktivitas
+        </span>
+        <h2 class="mt-3 font-display text-3xl sm:text-4xl font-bold text-brand-900">
+          Kegiatan Sekolah
+        </h2>
+        <p class="mt-2 text-muted">
+          Cuplikan kegiatan harian dan tematik — jelajahi {activities.length} kegiatan selengkapnya.
+        </p>
+      </div>
+      <a
+        href="/kegiatan"
+        class="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-white px-5 py-2.5 text-sm font-bold text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-50"
+      >
+        Semua Kegiatan
+        <Icon name="arrow-right" class="w-4 h-4" />
+      </a>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-3">
+      {featuredActivities.map((item) => (
+        <a
+          href={`/kegiatan/${item.slug}`}
+          class="reveal group flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-1 hover:shadow-xl"
+        >
+          <div class="relative aspect-[16/10] overflow-hidden bg-brand-50">
+            <img
+              src={item.cover_image_url || '/images/hero-kb-al-halal.webp'}
+              alt={item.title}
+              loading="lazy"
+              width="640"
+              height="400"
+              class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            />
+          </div>
+          <div class="flex flex-1 flex-col p-5">
+            <h3 class="font-display text-lg font-bold text-brand-900 group-hover:text-brand-600 transition">
+              {item.title}
+            </h3>
+            <p class="mt-1.5 flex-1 text-sm text-muted line-clamp-2">{item.short_description}</p>
+            <span class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand-700">
+              Detail Kegiatan
+              <Icon name="arrow-right" class="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- RINGKASAN FASILITAS -->
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 reveal">
+      <div class="max-w-xl">
+        <span class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-600">
+          Sarana
+        </span>
+        <h2 class="mt-3 font-display text-3xl sm:text-4xl font-bold text-brand-900">
+          Fasilitas Ramah Anak
+        </h2>
+        <p class="mt-2 text-muted">
+          Tersedia {facilities.length} fasilitas pendukung untuk kenyamanan belajar dan bermain.
+        </p>
+      </div>
+      <a
+        href="/fasilitas"
+        class="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-white px-5 py-2.5 text-sm font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-50"
+      >
+        Semua Fasilitas
+        <Icon name="arrow-right" class="w-4 h-4" />
+      </a>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-3">
+      {featuredFacilities.map((item) => (
+        <a
+          href={`/fasilitas/${item.slug}`}
+          class="reveal group flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-brand-100 transition hover:-translate-y-1 hover:shadow-xl"
+        >
+          <div class="relative aspect-[16/10] overflow-hidden bg-brand-50">
+            <img
+              src={item.cover_image_url || '/images/ruang-kelas-1.webp'}
+              alt={item.title}
+              loading="lazy"
+              width="640"
+              height="400"
+              class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            />
+          </div>
+          <div class="flex flex-1 flex-col p-5">
+            <h3 class="font-display text-lg font-bold text-brand-900 group-hover:text-brand-600 transition">
+              {item.title}
+            </h3>
+            <p class="mt-1.5 flex-1 text-sm text-muted line-clamp-2">{item.short_description}</p>
+            <span class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-amber-600">
+              Detail Fasilitas
+              <Icon name="arrow-right" class="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- RINGKASAN GALERI -->
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal">
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full bg-brand-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-700">
+          Dokumentasi
+        </span>
+        <h2 class="mt-3 font-display text-3xl sm:text-4xl font-bold text-brand-900">
+          Galeri Pilihan
+        </h2>
+      </div>
+      <a
+        href="/galeri"
+        class="inline-flex items-center gap-2 self-start sm:self-auto rounded-full bg-white px-5 py-2.5 text-sm font-bold text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-50"
+      >
+        Lihat Semua Foto ({gallery.length})
+        <Icon name="arrow-right" class="w-4 h-4" />
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {previewGallery.map((photo) => (
+        <button
+          type="button"
+          data-lightbox-src={photo.image_url}
+          data-lightbox-caption={photo.title}
+          class="reveal group relative overflow-hidden rounded-2xl bg-brand-50 shadow-sm ring-1 ring-brand-100 text-left cursor-pointer"
+        >
+          <img
+            src={photo.image_url}
+            alt={photo.alt_text || photo.title}
+            loading="lazy"
+            width="500"
+            height="375"
+            class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-110"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-brand-900/80 via-transparent to-transparent flex flex-col justify-end p-3.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">{photo.category}</span>
+            <span class="text-xs sm:text-sm font-semibold text-white line-clamp-1">{photo.title}</span>
+          </div>
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <!-- CTA KONTAK -->
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-24">
+    <div class="rounded-[2rem] bg-brand-900 p-8 sm:p-12 text-white bg-pattern-islamic shadow-xl reveal flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      <div class="max-w-xl space-y-3">
+        <h2 class="font-display text-3xl sm:text-4xl font-bold">
+          Siap Mengenal {settings.site_name} Lebih Dekat?
+        </h2>
+        <p class="text-brand-100/90 leading-relaxed">
+          {settings.address} • {daysRange}, {firstHours}.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0">
+        <a
+          href="/kontak"
+          class="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-900 hover:bg-brand-50 transition"
+        >
+          <Icon name="map-pin" class="w-4 h-4" />
+          Peta &amp; Kontak
+        </a>
+        {settings.whatsapp_number && (
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-sm font-bold text-brand-900 hover:bg-amber-400 transition"
+          >
+            <Icon name="whatsapp" class="w-4 h-4" />
+            Chat WhatsApp
+          </a>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <Lightbox />
+</BaseLayout>

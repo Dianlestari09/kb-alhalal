@@ -1,0 +1,211 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  title: string;
+  activeMenu?: 'dashboard' | 'pengaturan' | 'pengumuman' | 'tim' | 'program' | 'kegiatan' | 'fasilitas' | 'galeri';
+}
+
+const { title, activeMenu = 'dashboard' } = Astro.props;
+const userEmail = Astro.locals.user?.email || 'Admin';
+
+const menuItems = [
+  { id: 'dashboard', href: '/admin', label: 'Ringkasan', icon: 'layout' },
+  { id: 'pengaturan', href: '/admin/pengaturan', label: 'Pengaturan & SEO', icon: 'settings' },
+  { id: 'pengumuman', href: '/admin/pengumuman', label: 'Pengumuman', icon: 'megaphone' },
+  { id: 'tim', href: '/admin/tim', label: 'Tim & Guru', icon: 'users' },
+  { id: 'program', href: '/admin/program', label: 'Program Belajar', icon: 'smile' },
+  { id: 'kegiatan', href: '/admin/kegiatan', label: 'Kegiatan Sekolah', icon: 'calendar' },
+  { id: 'fasilitas', href: '/admin/fasilitas', label: 'Fasilitas', icon: 'building' },
+  { id: 'galeri', href: '/admin/galeri', label: 'Galeri Foto', icon: 'image' },
+];
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} — Admin KB Al Halal</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#F4F7F7] text-ink antialiased min-h-screen">
+    <div class="flex min-h-screen">
+      <!-- Sidebar Backdrop (mobile) -->
+      <div id="adminBackdrop" class="fixed inset-0 z-40 hidden bg-brand-900/50 lg:hidden"></div>
+
+      <!-- Sidebar -->
+      <aside
+        id="adminSidebar"
+        class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-brand-900 text-brand-50 transition-transform duration-200 lg:static lg:translate-x-0"
+      >
+        <div class="flex h-16 items-center justify-between px-5 border-b border-white/10">
+          <a href="/admin" class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-brand-900">
+              <Icon name="book-open" class="w-5 h-5" />
+            </div>
+            <div class="leading-tight">
+              <span class="block font-display text-base font-bold text-white">KB Al Halal</span>
+              <span class="block text-[10px] uppercase tracking-wider text-brand-200">Panel Admin</span>
+            </div>
+          </a>
+          <button id="closeSidebarBtn" type="button" class="lg:hidden text-brand-200 hover:text-white">
+            <Icon name="x" class="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav class="flex-1 space-y-1 p-3 overflow-y-auto">
+          {menuItems.map((item) => {
+            const isActive = item.id === activeMenu;
+            return (
+              <a
+                href={item.href}
+                class={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  isActive
+                    ? 'bg-brand-600 text-white shadow-sm'
+                    : 'text-brand-100/80 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icon name={item.icon} class="w-4.5 h-4.5 shrink-0" />
+                <span>{item.label}</span>
+              </a>
+            );
+          })}
+        </nav>
+
+        <div class="border-t border-white/10 p-3 space-y-2">
+          <div class="rounded-xl bg-white/5 px-3 py-2 text-xs text-brand-200 truncate" title={userEmail}>
+            <span class="block text-[10px] uppercase tracking-wider text-brand-300/80">Masuk sebagai</span>
+            <span class="font-semibold text-white">{userEmail}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a
+              href="/"
+              target="_blank"
+              class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              <Icon name="external-link" class="w-3.5 h-3.5" />
+              Situs
+            </a>
+            <button
+              id="logoutBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/35 cursor-pointer"
+            >
+              <Icon name="log-out" class="w-3.5 h-3.5" />
+              Keluar
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="flex flex-1 flex-col min-w-0">
+        <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-brand-100 bg-white/90 px-4 sm:px-6 backdrop-blur">
+          <div class="flex items-center gap-3 min-w-0">
+            <button
+              id="openSidebarBtn"
+              type="button"
+              aria-label="Buka menu"
+              class="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-lg border border-brand-100 text-brand-800 hover:bg-brand-50"
+            >
+              <Icon name="menu" class="w-5 h-5" />
+            </button>
+            <h1 class="font-display text-xl font-bold text-brand-900 truncate">{title}</h1>
+          </div>
+          <a
+            href="/"
+            target="_blank"
+            class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100 transition"
+          >
+            <Icon name="eye" class="w-3.5 h-3.5" />
+            Lihat Website
+          </a>
+        </header>
+
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <!-- Global Toast -->
+    <div id="adminToastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm"></div>
+
+    <script is:inline>
+      // Shared admin helpers
+      window.showToast = function (message, type = 'success') {
+        const container = document.getElementById('adminToastContainer');
+        if (!container) return;
+        const el = document.createElement('div');
+        const colors =
+          type === 'error'
+            ? 'bg-rose-600 text-white'
+            : type === 'info'
+              ? 'bg-brand-700 text-white'
+              : 'bg-emerald-600 text-white';
+        el.className = `rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg transition-all duration-300 ${colors}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3500);
+      };
+
+      window.slugify = function (text) {
+        return String(text || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 80);
+      };
+
+      window.uploadMedia = async function (file, folder = 'uploads') {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', folder);
+        const res = await fetch('/api/admin/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mengunggah gambar.');
+        return data.url;
+      };
+
+      // Sidebar mobile controls
+      const sidebar = document.getElementById('adminSidebar');
+      const backdrop = document.getElementById('adminBackdrop');
+      const openBtn = document.getElementById('openSidebarBtn');
+      const closeBtn = document.getElementById('closeSidebarBtn');
+
+      function setSidebar(open) {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.toggle('-translate-x-full', !open);
+        backdrop.classList.toggle('hidden', !open);
+      }
+
+      openBtn?.addEventListener('click', () => setSidebar(true));
+      closeBtn?.addEventListener('click', () => setSidebar(false));
+      backdrop?.addEventListener('click', () => setSidebar(false));
+
+      // Logout
+      document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/admin/login';
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import DetailCollectionManager from '../../components/admin/DetailCollectionManager.astro';
+import type { ActivityItem } from '../../lib/types';
+
+const { data } = await Astro.locals.supabase!
+  .from('activities')
+  .select('*')
+  .order('sort_order', { ascending: true })
+  .order('created_at', { ascending: true });
+---
+
+<AdminLayout title="Kegiatan Sekolah" activeMenu="kegiatan">
+  <DetailCollectionManager
+    table="activities"
+    labelSingular="Kegiatan"
+    labelPlural="Kegiatan Sekolah"
+    publicPrefix="/kegiatan"
+    defaultHighlightsTitle="Aspek Pembelajaran"
+    initialItems={(data || []) as ActivityItem[]}
+  />
+</AdminLayout>
